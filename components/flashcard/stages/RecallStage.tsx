@@ -4,7 +4,7 @@ import { Text, View } from '@/components/Themed';
 import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
 import SubmitNextButton from '../common/SubmitNextButton';
-import { AnimatedTick, FeedbackMotion, type AnswerResult } from '../common/AnswerFeedback';
+import { AnimatedCross, AnimatedTick, FeedbackMotion, type AnswerResult } from '../common/AnswerFeedback';
 
 type RecallStageProps = {
   word: Word;
@@ -66,6 +66,9 @@ export default function RecallStage({
           {result === 'correct' && (
             <AnimatedTick color={Colors.light.correctText} style={styles.checkMark} />
           )}
+          {result === 'incorrect' && (
+            <AnimatedCross color={Colors.light.incorrect} style={styles.checkMark} />
+          )}
         </FeedbackMotion>
         <SubmitNextButton 
           showFeedback={showFeedback}
@@ -113,7 +116,6 @@ const styles = StyleSheet.create({
   },
   correctInput: {
     color: Colors.light.correctText,
-    fontWeight: '700',
     borderBottomColor: Colors.light.correct,
     borderBottomWidth: 3,
     paddingBottom: 6, // Offsets the thicker border so the text stays put
@@ -123,6 +125,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.light.incorrect,
     borderBottomWidth: 3,
     paddingBottom: 6,
+    paddingRight: 36, // Room for the cross
   },
   checkMark: {
     position: 'absolute',

@@ -22,7 +22,7 @@ const word: Word = {
   index: 1, foreign: 'diolch', native: 'thanks', group: '1', numCorrect: 0, streak: 0, stage: 2,
 };
 
-function renderInput(showFeedback: boolean) {
+function renderInput(showFeedback: boolean, isCorrect = true) {
   const handlers = {
     setInput: jest.fn(),
     handleConfirmAnswer: jest.fn(),
@@ -35,12 +35,15 @@ function renderInput(showFeedback: boolean) {
         word={word}
         input="thanks"
         showFeedback={showFeedback}
-        isCorrect
+        isCorrect={isCorrect}
         {...handlers}
       />
     );
   });
-  return { input: tree.root.findByType(TextInput), ...handlers };
+  const marks = tree.root
+    .findAll((n) => n.props.children === '✓' || n.props.children === '✕')
+    .map((n) => n.props.children);
+  return { input: tree.root.findByType(TextInput), marks: [...new Set(marks)], ...handlers };
 }
 
 it('checks the answer when Return is pressed', () => {
@@ -62,4 +65,10 @@ it('keeps the keyboard up but ignores typing while the answer is shown', () => {
   const { input } = renderInput(true);
   expect(input.props.editable).not.toBe(false);
   expect(input.props.onChangeText).toBeUndefined();
+});
+
+it('marks a right answer with a tick and a wrong one with a cross', () => {
+  expect(renderInput(true, true).marks).toEqual(['✓']);
+  expect(renderInput(true, false).marks).toEqual(['✕']);
+  expect(renderInput(false).marks).toEqual([]);
 });
