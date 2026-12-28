@@ -3,7 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View, ViewStyle, Image } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import Colors from '@/constants/Colors';
+import towns from '@/data/welsh-towns.json';
 
+/** Theme icons, by the town's `stage`, which is also how the map picks its icons. */
 const townImages: Record<string, any> = {
   '1': require('@/assets/images/good-icons/CHURCH.png'),
   '2': require('@/assets/images/town-icons/armchair.png'),
@@ -22,16 +24,22 @@ const townImages: Record<string, any> = {
   default: require('@/assets/images/adaptive-icon.png'),
 };
 
+/** The icon for a word group, found through the town that teaches it. */
+function themeIcon(groupKey: string) {
+  const town = towns.find((t) => String(t.groupID) === groupKey);
+  return townImages[String(town?.stage)] ?? townImages.default;
+}
+
 type TownProgressProps = {
   wordsSeen: number;
   wordsPracticed: number;
   wordsMastered: number;
   totalWords: number;
-  groupKey: string;
+  groupKey: string; // The town's groupID
 
   // Optional customisation
   size?: number;                 // diameter
-  showLabel?: boolean;           // centre text
+  showLabel?: boolean;           // centre text, in place of the theme icon
   showRings?: boolean;           // show seen + mastered as rings
   style?: ViewStyle;
 
@@ -171,8 +179,6 @@ export default function TownProgress({
 
   const content = (
     <View style={[styles.container, { width: size, height: size }, style]}>
-      <Image source={townImages[groupKey]} style={{ position: 'absolute', width: imgSize, height: imgSize }} resizeMode="contain" />
-
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <Defs>
           <LinearGradient id="practicedGrad" x1="0" y1="0" x2="0" y2="1">
@@ -203,6 +209,15 @@ export default function TownProgress({
         {/* Thin outline for crisp edge */}
         <Circle cx={cx} cy={cy} r={fillRadius} fill="none" stroke="rgba(0,0,0,0.06)" strokeWidth={2} />
       </Svg>
+
+      {!showLabel && (
+        // After the circle, which would otherwise cover it
+        <Image
+          source={themeIcon(groupKey)}
+          style={[styles.icon, { width: imgSize, height: imgSize }]}
+          resizeMode="contain"
+        />
+      )}
 
       {showLabel ? (
         <View style={styles.centerLabel} pointerEvents="none">
@@ -238,6 +253,10 @@ const styles = StyleSheet.create({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  icon: {
+    position: 'absolute',
+    pointerEvents: 'none',
   },
   centerLabel: {
     position: 'absolute',
