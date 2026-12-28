@@ -62,11 +62,25 @@ const coverScale = (w: number, h: number) => {
 const scaleX = baseW / imgW;
 const scaleY = baseH / imgH;
 
-const ICON_SIZE = 40;
-const ICON_HALF = ICON_SIZE / 2;
+/**
+ * Icon sizes are in map (world) pixels, so they grow and shrink with the map. They were
+ * tuned on desktop, where the map is wide; on narrow screens (phones) the same pixel
+ * sizes cover far more of the map, so shrink them in proportion below a reference width.
+ */
+const ICON_REFERENCE_MAP_W = 560;
+const ICON_SCALE = Math.min(1, Math.max(0.5, baseW / ICON_REFERENCE_MAP_W));
+const MARKER_SIZE = Math.round(40 * ICON_SCALE);
+const CARAVAN_SIZE = Math.round(92 * ICON_SCALE);
 const sheetH = winH * 0.5;
 
 const towns: Town[] = rawTowns.map(t => ({ ...t })).slice(0, 14);
+
+/** Caravan starts parked just to the right of Conwy (falls back to the first town). */
+const startTown = towns.find(t => t.name === 'Conwy') ?? towns[0];
+const CARAVAN_START = {
+  x: startTown.x * scaleX + MARKER_SIZE / 2 + CARAVAN_SIZE / 2,
+  y: startTown.y * scaleY,
+};
 
 const townImages: Record<string, any> = {
   '1': require('@/assets/images/good-icons/CHURCH.png'),
@@ -390,6 +404,7 @@ export default function Map() {
                 <TownMarker
                   key={idx}
                   rendered={rendered}
+                  size={MARKER_SIZE}
                   source={getTownImage(town)}
                   onPress={() => onTownPress(town)}
                 />
@@ -401,9 +416,9 @@ export default function Map() {
               isMoving={isMoving}
               setIsMoving={setIsMoving}
               accessories={accessories}
-              caravanSize={92}
+              caravanSize={CARAVAN_SIZE}
               speed={100}
-              initialPosition={{ x: 400, y: 150 }}
+              initialPosition={CARAVAN_START}
             />
           </ImageBackground>
         </Animated.View>
