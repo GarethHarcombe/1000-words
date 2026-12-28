@@ -47,9 +47,6 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
     widthInterpolated, 
     animateProgressTo, 
     computeFraction,
-    // pulseScale,
-    // pulseOpacity,
-    // particles 
   } = useFlashcardAnimations(word);
   
   const {
@@ -138,9 +135,7 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
         <ProgressBar 
           word={word}
           widthInterpolated={widthInterpolated}
-          // pulseScale={pulseScale}
-          // pulseOpacity={pulseOpacity}
-          // particles={particles}
+          result={result}
         />
       </View>
       
