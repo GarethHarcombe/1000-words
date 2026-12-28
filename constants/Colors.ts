@@ -10,6 +10,7 @@ export default {
     lowerButtonGradient: '#BACAC1',
     midButtonGradient: '#9DB0B5',
     correct: '#92A56E',
+    correctText: '#5F7340', // Darker green, readable as text on white
     incorrect: '#9D491B',
     button: "#A8BABA",
     tint: tintColorLight,

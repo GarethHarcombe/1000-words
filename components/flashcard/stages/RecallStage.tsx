@@ -4,6 +4,7 @@ import { Text, View } from '@/components/Themed';
 import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
 import SubmitNextButton from '../common/SubmitNextButton';
+import { AnimatedTick, FeedbackMotion, type AnswerResult } from '../common/AnswerFeedback';
 import { useFlashcardAnimations } from '../hooks/useFlashcardAnimations';
 
 type RecallStageProps = {
@@ -47,19 +48,30 @@ export default function RecallStage({
     }
   }, [showFeedback, isCorrect]);
   
+  const result: AnswerResult = showFeedback ? (isCorrect ? 'correct' : 'incorrect') : null;
+
   return (
     <View style={styles.optionsContainer}>
       <View style={styles.inputContainer}>
-        <TextInput
-          ref={inputRef}
-          style={styles.input}
-          value={input}
-          onChangeText={setInput}
-          placeholder="Enter English word"
-          placeholderTextColor="#888" 
-          onKeyPress={handleKeyPress}
-          editable={!showFeedback}
-        />
+        <FeedbackMotion result={result} style={styles.inputWrapper}>
+          <TextInput
+            ref={inputRef}
+            style={[
+              styles.input,
+              result === 'correct' && styles.correctInput,
+              result === 'incorrect' && styles.incorrectInput,
+            ]}
+            value={input}
+            onChangeText={setInput}
+            placeholder="Enter English word"
+            placeholderTextColor="#888" 
+            onKeyPress={handleKeyPress}
+            editable={!showFeedback}
+          />
+          {result === 'correct' && (
+            <AnimatedTick color={Colors.light.correctText} style={styles.checkMark} />
+          )}
+        </FeedbackMotion>
         {word.stage === 2 && (
           <SubmitNextButton 
             showFeedback={showFeedback}
@@ -94,14 +106,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  input: {
+  inputWrapper: {
     flex: 1,
     maxWidth: 400,
+    marginRight: 10,
+    justifyContent: 'center',
+  },
+  input: {
+    width: '100%',
     borderBottomWidth: 1,
     fontSize: 26,
     padding: 8,
     textAlign: 'left',
-    marginRight: 10,
+  },
+  correctInput: {
+    color: Colors.light.correctText,
+    fontWeight: '700',
+    borderBottomColor: Colors.light.correct,
+    borderBottomWidth: 3,
+    paddingBottom: 6, // Offsets the thicker border so the text stays put
+    paddingRight: 36, // Room for the tick
+  },
+  incorrectInput: {
+    borderBottomColor: Colors.light.incorrect,
+    borderBottomWidth: 3,
+    paddingBottom: 6,
+  },
+  checkMark: {
+    position: 'absolute',
+    right: 6,
   },
   correctAnswerContainer: {
     marginTop: 15,

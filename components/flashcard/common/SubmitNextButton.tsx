@@ -5,6 +5,8 @@ import Icon from '@expo/vector-icons/Feather';
 import Colors from '@/constants/Colors';
 
 
+export const SUBMIT_BUTTON_SIZE = 69;
+
 type SubmitNextButtonProps = {
   showFeedback: boolean;
   isCorrect: boolean;
@@ -52,8 +54,8 @@ export default function SubmitNextButton ({showFeedback, isCorrect, handleNextAf
 
 const styles = StyleSheet.create({
     gradient: {
-        width: 69,
-        height: 69,
+        width: SUBMIT_BUTTON_SIZE,
+        height: SUBMIT_BUTTON_SIZE,
         borderRadius: 35,
         justifyContent: 'center',
         alignItems: 'center',

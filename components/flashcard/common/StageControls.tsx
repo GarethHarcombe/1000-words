@@ -4,6 +4,7 @@ import { Word } from '@/constants/Types';
 import SubmitNextButton from './SubmitNextButton';
 
 type StageControlsProps = {
+  bottom: number;
   word: Word;
   showFeedback: boolean;
   isCorrect: boolean;
@@ -12,6 +13,7 @@ type StageControlsProps = {
 };
 
 export default function StageControls({
+  bottom,
   word,
   showFeedback,
   isCorrect,
@@ -25,7 +27,7 @@ export default function StageControls({
   }
   
   return (
-    <View style={styles.nextButtonContainer}>
+    <View style={[styles.nextButtonContainer, { bottom }]}>
       <SubmitNextButton 
         showFeedback={showFeedback}
         isCorrect={isCorrect}
@@ -39,7 +41,6 @@ export default function StageControls({
 const styles = StyleSheet.create({
   nextButtonContainer: {
     position: 'absolute',
-    bottom: 90,
     left: 0,
     right: 0,
     alignItems: 'center',

@@ -1,6 +1,6 @@
 // Flashcard.tsx
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View as RNView } from 'react-native';
+import { StyleSheet, View as RNView, useWindowDimensions } from 'react-native';
 import { Heading } from '@/components/StyledText';
 import { View, Text } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,8 @@ import { Word } from '@/constants/Types';
 // Import custom components
 import ProgressBar from './common/ProgressBar';
 import StageControls from './common/StageControls';
+import { SUBMIT_BUTTON_SIZE } from './common/SubmitNextButton';
+import { useAnswerHaptics, type AnswerResult } from './common/AnswerFeedback';
 import { usePlayWord } from './common/SoundManager';
 
 import InfoButton from './common/InfoButton';
@@ -26,6 +28,9 @@ import MasteredStage from './stages/MasteredStage';
 import { useFlashcardState } from './hooks/useFlashcardState';
 import { useFlashcardAnimations } from './hooks/useFlashcardAnimations';
 
+// Gap kept between the multiple choice options and the word above / button below
+const OPTIONS_MARGIN = 8;
+
 type FlashcardProps = {
   word: Word;
   fillerAnswers: string[];
@@ -35,6 +40,9 @@ type FlashcardProps = {
 
 export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFalseAnswer }: FlashcardProps) {
   const [isInfoSheetOpen, setIsInfoSheetOpen] = useState(false);
+  const window = useWindowDimensions();
+  const [screenHeight, setScreenHeight] = useState(window.height);
+  const [wordBottom, setWordBottom] = useState(window.height * 0.27 + 80);
   const { 
     widthInterpolated, 
     animateProgressTo, 
@@ -47,7 +55,7 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   const {
     input, setInput,
     selectedOption, setSelectedOption,
-    showFeedback, setShowFeedback,
+    showFeedback,
     isCorrect, setIsCorrect,
     shuffledOptions,
     handleConfirmAnswer,
@@ -64,6 +72,19 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   }, [playAudioWord, word.foreign]);
 
 
+  // Stage 0 has no right or wrong answer, so it gets no feedback
+  const result: AnswerResult =
+    showFeedback && word.stage > 0 ? (isCorrect ? 'correct' : 'incorrect') : null;
+  useAnswerHaptics(result);
+
+  // Short screens can't spare the full margin, but the button must still clear the lifted tab icon
+  const buttonBottom = screenHeight < 650 ? 48 : 90;
+
+  // Space for the options between the word and the next button. The button's space is always
+  // reserved so that nothing moves when it appears.
+  const optionsTop = wordBottom + OPTIONS_MARGIN;
+  const optionsBottom = buttonBottom + SUBMIT_BUTTON_SIZE + OPTIONS_MARGIN;
+
   // Render the appropriate stage component based on word.stage
   const renderStageContent = () => {
     switch (word.stage) {
@@ -78,12 +99,11 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
           <MultipleChoiceStage
             word={word}
             options={shuffledOptions}
+            availableHeight={screenHeight - optionsTop - optionsBottom}
             selectedOption={selectedOption}
             setSelectedOption={setSelectedOption}
             showFeedback={showFeedback}
-            isCorrect={isCorrect}
             setIsCorrect={setIsCorrect}
-            setShowFeedback={setShowFeedback}
             handleConfirmAnswer={handleConfirmAnswer}
           />
         );
@@ -108,7 +128,10 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   };
   
   return (
-    <View style={styles.screen}>
+    <View
+      style={styles.screen}
+      onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}
+    >
       <InfoButton onPress={() => setIsInfoSheetOpen(true)} />
       
       <View style={styles.stageProgressContainer}>
@@ -122,7 +145,10 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
       </View>
       
       
-      <View style={styles.welshContainer}>
+      <View
+        style={styles.welshContainer}
+        onLayout={(e) => setWordBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+      >
         <Heading style={styles.welshWord}>{word.foreign}</Heading>
         <RNTouchableOpacity
           onPress={playAudioWord}
@@ -140,11 +166,17 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
         </Text>
       )} */}
       
-      <View style={styles.contentBelow}>
+      <View
+        style={[
+          styles.contentBelow,
+          word.stage === 1 && { paddingTop: optionsTop, paddingBottom: optionsBottom },
+        ]}
+      >
         {renderStageContent()}
       </View>
 
       <StageControls // submit button
+        bottom={buttonBottom}
         word={word}
         showFeedback={showFeedback}
         isCorrect={isCorrect}
