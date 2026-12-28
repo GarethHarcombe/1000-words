@@ -134,7 +134,13 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
         style={styles.screen}
         onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}
       >
-        <InfoButton onPress={() => setIsInfoSheetOpen(true)} />
+        <InfoButton
+          onPress={() => {
+            // So the keyboard doesn't cover the sheet's text
+            Keyboard.dismiss();
+            setIsInfoSheetOpen(true);
+          }}
+        />
       
         <View style={styles.stageProgressContainer}>
           <ProgressBar 
