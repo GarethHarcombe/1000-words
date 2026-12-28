@@ -33,6 +33,8 @@ import { useCaravanAccessories } from '@/contexts/CaravanContext';
 
 import { TownMarker } from './townMarker';
 import { ZoomControls } from './ZoomControls';
+import InfoBottomSheet from './InfoBottomSheet';
+import InfoButton from '@/components/flashcard/common/InfoButton';
 
 import { useUserContext } from "@/contexts/UserContext";
 import { images, ImageKey } from "@/assets/images/catalogue";
@@ -176,6 +178,9 @@ export default function Map() {
   // Selection and caravan
   const [selectedTown, setSelectedTown] = useState<Town | null>(null);
   const [isTownPopup, setIsTownPopup] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+  // Both sheets can be open at once; whichever was opened most recently sits on top.
+  const [topSheet, setTopSheet] = useState<'town' | 'info'>('town');
   const [targetPosition, setTargetPosition] = useState<Position>({ x: 150, y: 150 });
   const [isMoving, setIsMoving] = useState(false);
 
@@ -230,6 +235,7 @@ export default function Map() {
 
   const onTownPress = (town: Town) => {
     setIsTownPopup(true);
+    setTopSheet('town');
     setSelectedTown(town);
     const rendered = townToRendered(town);
     setTargetPosition(rendered);
@@ -516,13 +522,28 @@ export default function Map() {
         onZoomOut={() => zoomBy(1 / ZOOM_BUTTON_STEP)}
       />
 
-      <BottomSheet
-        bottomSheetHeight={sheetH}
-        isBottomSheetUp={isTownPopup}
-        setIsTownPopup={setIsTownPopup}
-      >
-        {selectedTown && <TownInfo town={selectedTown} action={townAction} />}
-      </BottomSheet>
+      <InfoButton
+        onPress={() => {
+          setIsInfoOpen(true);
+          setTopSheet('info');
+        }}
+      />
+
+      {/* Each sheet sits in a full-size, touch-transparent layer so the two can be
+          stacked by zIndex, most recently opened on top. */}
+      <View style={[styles.sheetLayer, { zIndex: topSheet === 'town' ? 101 : 100 }]}>
+        <BottomSheet
+          bottomSheetHeight={sheetH}
+          isBottomSheetUp={isTownPopup}
+          setIsTownPopup={setIsTownPopup}
+        >
+          {selectedTown && <TownInfo town={selectedTown} action={townAction} />}
+        </BottomSheet>
+      </View>
+
+      <View style={[styles.sheetLayer, { zIndex: topSheet === 'info' ? 101 : 100 }]}>
+        <InfoBottomSheet isOpen={isInfoOpen} setIsOpen={setIsInfoOpen} />
+      </View>
     </View>
   );
 }
@@ -534,6 +555,14 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#000',
     overflow: 'hidden',
+  },
+  sheetLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    pointerEvents: 'box-none',
   },
   world: {
     position: 'absolute',
