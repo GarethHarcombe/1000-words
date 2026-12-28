@@ -1,17 +1,31 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Stack, useLocalSearchParams, router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Flashcard from '@/components/flashcard/Flashcard';
 import { Word } from '@/constants/Types';
-import ExitButton from '@/components/flashcard/common/ExitButton';
+import ExitButton, { EXIT_BUTTON_SIZE } from '@/components/flashcard/common/ExitButton';
 import { useWords } from '@/contexts/WordContext';
 import { useFlashcardSession } from '@/hooks/useFlashcardSession';
 
 import TownProgress from '@/components/flashcard/townFlashcard/TownProgress';
 
+const PROGRESS_SIZE = 69; // TownProgress's default
+
 export default function TownFlashcardsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { words } = useWords();
+  const insets = useSafeAreaInsets();
+
+  // The progress circle and back arrow sit level, just below the status bar, which they
+  // would otherwise overlap on iOS
+  const progressTop = Math.max(insets.top + 8, 25);
+  const backButton = (
+    <ExitButton
+      onPress={() => router.back()}
+      top={progressTop + (PROGRESS_SIZE - EXIT_BUTTON_SIZE) / 2}
+    />
+  );
 
   const groupKey = id || '1';
   const groupWords = words.filter(w => String(w.group) === groupKey);
@@ -25,7 +39,7 @@ export default function TownFlashcardsScreen() {
     return (
       <View style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ExitButton onPress={() => router.back()} />
+        {backButton}
       </View>
     );
   }
@@ -33,7 +47,7 @@ export default function TownFlashcardsScreen() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ExitButton onPress={() => router.back()} />
+      {backButton}
 
       <TownProgress
         wordsSeen={groupWords.filter(w => w.stage >= 1).length}
@@ -43,7 +57,8 @@ export default function TownFlashcardsScreen() {
         groupKey={groupKey}
         showLabel={false}
         showRings={false}
-        style={{ position: 'absolute', top: 25, right: 25, zIndex: 10, }}
+        size={PROGRESS_SIZE}
+        style={{ position: 'absolute', top: progressTop, right: 25, zIndex: 10 }}
       />
 
       <Flashcard
