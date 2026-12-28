@@ -70,7 +70,11 @@ const scaleY = baseH / imgH;
 const ICON_REFERENCE_MAP_W = 560;
 const ICON_SCALE = Math.min(1, Math.max(0.5, baseW / ICON_REFERENCE_MAP_W));
 const MARKER_SIZE = Math.round(40 * ICON_SCALE);
-const CARAVAN_SIZE = Math.round(92 * ICON_SCALE);
+// The caravan shrinks more steeply than the markers (full size only from a 750px-wide
+// map), since at the markers' rate it still dominated a phone screen.
+const CARAVAN_REFERENCE_MAP_W = 750;
+const CARAVAN_SCALE = Math.min(1, Math.max(0.4, baseW / CARAVAN_REFERENCE_MAP_W));
+const CARAVAN_SIZE = Math.round(92 * CARAVAN_SCALE);
 const sheetH = winH * 0.5;
 
 const towns: Town[] = rawTowns.map(t => ({ ...t })).slice(0, 14);
