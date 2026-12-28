@@ -1,5 +1,5 @@
 import { View, Text, ScrollView } from '@/components/Themed';
-import { StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useEffect, useState } from 'react';
 import Colors from '@/constants/Colors';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
@@ -22,11 +22,17 @@ export type BottomSheetProps = {
         bottomSheetHeight: number;
         isBottomSheetUp: boolean;
         setIsTownPopup: (value: React.SetStateAction<boolean>) => void;
+        /** Close when the screen outside the sheet is tapped. Off where the screen behind
+         *  needs its own touches, like the map, which closes the sheet on a tap itself. */
+        closeOnOutsidePress?: boolean;
     } & Omit<React.ComponentProps<typeof DefaultView>, 'ref'>;
 
     
 export default function BottomSheet (props: BottomSheetProps) {
-    const { style, bottomSheetHeight, isBottomSheetUp, setIsTownPopup, ...otherProps } = props;
+    const {
+        style, bottomSheetHeight, isBottomSheetUp, setIsTownPopup, closeOnOutsidePress = true,
+        ...otherProps
+    } = props;
 
     // Only scroll (and bounce) when the content is taller than the sheet; a sheet whose
     // content fits should feel fixed.
@@ -106,6 +112,16 @@ export default function BottomSheet (props: BottomSheetProps) {
     });
     
     return (
+    <>
+    {isBottomSheetUp && closeOnOutsidePress && (
+        // Invisible, covering everything else on the screen while the sheet is open
+        <Pressable
+            style={styles.backdrop}
+            onPress={() => setIsTownPopup(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+        />
+    )}
     <GestureDetector gesture={bottomSheetGesture}>
         <Animated.View style={[styles.bottomSheet, { height: bottomSheetHeight + OVERDRAG_BUFFER }, bottomSheetStyle]}>
             <View style={[styles.bottomSheetHandle]}/>
@@ -126,9 +142,18 @@ export default function BottomSheet (props: BottomSheetProps) {
             </ScrollView>
         </Animated.View>
     </GestureDetector>
+    </>
     )};
 
 const styles = StyleSheet.create({
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 100, // Same as the sheet, which comes after it so stays on top
+  },
       // Bottom sheet styles
   bottomSheet: {
     position: 'absolute',
