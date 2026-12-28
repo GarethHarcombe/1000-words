@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { TextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { Word } from '@/constants/Types';
 
 export function useFlashcardState(
@@ -10,7 +10,7 @@ export function useFlashcardState(
   onCorrectAnswer: () => void, 
   onFalseAnswer: () => void
 ) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   
   const [input, setInput] = useState('');
   const [selectedOption, setSelectedOption] = useState<string | null>(null);

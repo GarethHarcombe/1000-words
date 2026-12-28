@@ -1,7 +1,7 @@
 import { TouchableOpacity } from '@/components/Themed';
 import { StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Icon from 'react-native-vector-icons/Feather';
+import Icon from '@expo/vector-icons/Feather';
 import Colors from '@/constants/Colors';
 
 

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, TextInput, type TextInputInstance } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
@@ -27,7 +27,7 @@ export default function RecallStage({
   handleConfirmAnswer,
   handleNextAfterFeedback
 }: RecallStageProps) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const { animateProgressTo, computeFraction } = useFlashcardAnimations(word);
   
   // Focus the input when component mounts

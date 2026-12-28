@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, clamp, runOnJS } from 'react-native-reanimated';
+import type { ViewInstance } from 'react-native';
 
 import rawTowns from '@/data/welsh-towns.json';
 import { Town } from '@/constants/Types';
@@ -37,7 +38,6 @@ export function useImage(key: ImageKey) {
 
 const { width: winW, height: winH } = Dimensions.get('window');
 
-const MIN_SCALE = 1;
 const MAX_SCALE = 4;
 
 // Portrait image intrinsic size
@@ -48,6 +48,15 @@ const ASPECT = imgW / imgH;
 // Base rendered size: match viewport width, derive height from portrait aspect
 const baseW = winW;
 const baseH = Math.round(baseW / ASPECT);
+
+/**
+ * Smallest scale at which the map fully covers a w×h container (no black bars).
+ * Must stay below baseW/baseH: the worklet plugin captures them when this is defined.
+ */
+const coverScale = (w: number, h: number) => {
+  'worklet';
+  return Math.max(1, w / baseW, h / baseH);
+};
 
 // Town pixel conversion at base scale
 const scaleX = baseW / imgW;
@@ -81,16 +90,43 @@ export default function Map() {
   const { accessories } = useCaravanAccessories();
 
   
-  const containerRef = useRef<View>(null);
+  const containerRef = useRef<ViewInstance>(null);
   const containerWin = useRef({ x: 0, y: 0 });
 
 
   // Container layout for local coords and bounds
   const [container, setContainer] = useState({ x: 0, y: 0, w: winW, h: winH });
+  const minScale = coverScale(container.w, container.h);
+
+  // Pan and zoom (screen-space translate, world-space scale)
+  const scale = useSharedValue(1);
+  const savedScale = useSharedValue(1);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const pinchActive = useSharedValue(false);
+  const pinchPointers = useSharedValue(0);
+  const pinchWorldX = useSharedValue(0);
+  const pinchWorldY = useSharedValue(0);
+  const hasInitialView = useRef(false);
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { x, y, width, height } = e.nativeEvent.layout;
     setContainer({ x, y, w: width, h: height });
+
+    // Start (or, after a resize, stay) zoomed in far enough to fill the container,
+    // with the map centred horizontally and its top edge at the top.
+    const s = coverScale(width, height);
+    if (!hasInitialView.current || scale.value < s) {
+      hasInitialView.current = true;
+      const nextS = Math.max(s, scale.value);
+      const minTX = Math.min(0, width - baseW * nextS);
+      const minTY = Math.min(0, height - baseH * nextS);
+      const nextTX = scale.value < s ? minTX / 2 : clamp(tx.value, minTX, 0);
+      const nextTY = clamp(ty.value, minTY, 0);
+      scale.value = savedScale.value = nextS;
+      tx.value = nextTX;
+      ty.value = nextTY;
+    }
 
     if (Platform.OS === 'web') {
       containerRef.current?.measureInWindow((pageX, pageY) => {
@@ -98,14 +134,6 @@ export default function Map() {
       });
     }
   }, []);
-
-  // Pan and zoom (screen-space translate, world-space scale)
-  const scale = useSharedValue(1);
-  const savedScale = useSharedValue(1);
-  const tx = useSharedValue(0);
-  const ty = useSharedValue(0);
-  const savedTX = useSharedValue(0);
-  const savedTY = useSharedValue(0);
 
   // Selection and caravan
   const [selectedTown, setSelectedTown] = useState<Town | null>(null);
@@ -133,9 +161,14 @@ export default function Map() {
     [container]
   );
 
-  /** Bounds for current container and given scale, clamp translate in screen pixels */
+  /**
+   * Bounds for current container and given scale, clamp translate in screen pixels.
+   * Must be a worklet: the pan/pinch callbacks call it on the UI thread, and calling a
+   * plain JS function from there throws and crashes the app on native.
+   */
   const bounds = useCallback(
     (s: number) => {
+      'worklet';
       const scaledW = baseW * s;
       const scaledH = baseH * s;
 
@@ -196,47 +229,58 @@ export default function Map() {
     [selectedTown]
   );
 
-  /** Pinch: anchored zoom, clamp using NEW scale */
+  /**
+   * Pinch: keep the map point that was under the fingers when the pinch started under
+   * the fingers' current midpoint (so moving the fingers while pinching also pans),
+   * clamped to bounds. Focal points are in container coordinates because the detector
+   * wraps an untransformed view, not the scaled world view.
+   */
   const pinchGesture = Gesture.Pinch()
+    .onStart(e => {
+      const fx = Number.isFinite(e.focalX) ? e.focalX : container.w / 2;
+      const fy = Number.isFinite(e.focalY) ? e.focalY : container.h / 2;
+      pinchActive.value = true;
+      pinchPointers.value = e.numberOfPointers;
+      savedScale.value = scale.value;
+      pinchWorldX.value = (fx - tx.value) / scale.value;
+      pinchWorldY.value = (fy - ty.value) / scale.value;
+    })
     .onUpdate(e => {
-      const newS = clamp(savedScale.value * e.scale, MIN_SCALE, MAX_SCALE);
-      const ratio = newS / scale.value;
+      if (!Number.isFinite(e.focalX) || !Number.isFinite(e.focalY) || !(e.scale > 0)) return;
 
-      const px = Number.isFinite(e.focalX) ? e.focalX : container.w / 2;
-      const py = Number.isFinite(e.focalY) ? e.focalY : container.h / 2;
+      // A finger was added or lifted: the focal point jumps to the new midpoint, so
+      // re-anchor on the current view instead of treating the jump as movement.
+      if (e.numberOfPointers !== pinchPointers.value) {
+        pinchPointers.value = e.numberOfPointers;
+        savedScale.value = scale.value / e.scale;
+        pinchWorldX.value = (e.focalX - tx.value) / scale.value;
+        pinchWorldY.value = (e.focalY - ty.value) / scale.value;
+        return;
+      }
 
-      let nextTX = (1 - ratio) * px + ratio * tx.value;
-      let nextTY = (1 - ratio) * py + ratio * ty.value;
-
+      const newS = clamp(savedScale.value * e.scale, minScale, MAX_SCALE);
       const { minTX, maxTX, minTY, maxTY } = bounds(newS);
-      nextTX = clamp(nextTX, minTX, maxTX);
-      nextTY = clamp(nextTY, minTY, maxTY);
 
-      tx.value = nextTX;
-      ty.value = nextTY;
+      tx.value = clamp(e.focalX - pinchWorldX.value * newS, minTX, maxTX);
+      ty.value = clamp(e.focalY - pinchWorldY.value * newS, minTY, maxTY);
       scale.value = newS;
     })
-    .onEnd(() => {
+    .onFinalize(() => {
+      pinchActive.value = false;
       savedScale.value = scale.value;
-      savedTX.value = tx.value;
-      savedTY.value = ty.value;
     });
 
-  /** Pan: clamp per frame using current scale */
+  /**
+   * Pan (any number of fingers): applies per-frame deltas, so it never overwrites what a
+   * pinch did and doesn't jump when it carries on after one. Stands down while a pinch
+   * is active, since the pinch already moves the map with the fingers.
+   */
   const panGesture = Gesture.Pan()
-    .onUpdate(e => {
-      const s = scale.value;
-      const { minTX, maxTX, minTY, maxTY } = bounds(s);
-
-      const nextTX = clamp(savedTX.value + e.translationX, minTX, maxTX);
-      const nextTY = clamp(savedTY.value + e.translationY, minTY, maxTY);
-
-      tx.value = nextTX;
-      ty.value = nextTY;
-    })
-    .onEnd(() => {
-      savedTX.value = tx.value;
-      savedTY.value = ty.value;
+    .onChange(e => {
+      if (pinchActive.value) return;
+      const { minTX, maxTX, minTY, maxTY } = bounds(scale.value);
+      tx.value = clamp(tx.value + e.changeX, minTX, maxTX);
+      ty.value = clamp(ty.value + e.changeY, minTY, maxTY);
     });
 
   /** Tap: invert transform to world coordinates */
@@ -276,7 +320,7 @@ export default function Map() {
     const factor = 1 + dir * intensity;
 
     const oldS = scale.value;
-    const newS = clamp(oldS * factor, MIN_SCALE, MAX_SCALE);
+    const newS = clamp(oldS * factor, minScale, MAX_SCALE);
     const ratio = newS / oldS;
 
     // Compute mouse position relative to the element that has the onWheel handler
@@ -298,27 +342,21 @@ export default function Map() {
     scale.value = newS;
 
     savedScale.value = newS;
-    savedTX.value = nextTX;
-    savedTY.value = nextTY;
 
     // console.log('scale', scale.value, 'tx', tx.value, 'ty', ty.value, bounds(scale.value));
-  }, [bounds]);
+  }, [bounds, minScale]);
 
 
   /**
    * World transform:
    * screen = world * scale + translate
    * Use scale first, then translate so tx/ty are screen pixels and bounds stay simple.
+   * This only holds with a top-left transform origin (styles.world), on every platform:
+   * the default centre origin on native shifts the scaled map and breaks the pan bounds.
    */
-  
+
   const worldStyle = useAnimatedStyle(() => {
     return {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width: baseW,
-      height: baseH,
-      transformOrigin: Platform.OS === 'web' ? ('0px 0px' as any) : undefined,
       transform: [
         { translateX: tx.value },
         { translateY: ty.value },
@@ -336,8 +374,11 @@ export default function Map() {
         : {})}
       style={styles.container}
     >
+      {/* Detector on an untransformed full-size view so gesture coordinates are container
+          coordinates on every platform (iOS reports them in the view's own, unscaled space). */}
       <GestureDetector gesture={combinedGesture}>
-        <Animated.View style={worldStyle}>
+        <Animated.View style={StyleSheet.absoluteFill} collapsable={false}>
+        <Animated.View style={[styles.world, worldStyle]}>
           <ImageBackground
             source={useImage("mapColour")}
             style={{ width: '100%', height: '100%' }}
@@ -366,6 +407,7 @@ export default function Map() {
             />
           </ImageBackground>
         </Animated.View>
+        </Animated.View>
       </GestureDetector>
 
       <BottomSheet
@@ -386,5 +428,13 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#000',
     overflow: 'hidden',
+  },
+  world: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: baseW,
+    height: baseH,
+    transformOrigin: 'left top',
   },
 });

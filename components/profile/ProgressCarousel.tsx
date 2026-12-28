@@ -6,6 +6,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  type SharedValue,
 } from "react-native-reanimated";
 import Carousel, { ICarouselInstance, Pagination } from "react-native-reanimated-carousel";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -152,7 +153,7 @@ function MapFill({
 }: {
   width: number;
   height: number;
-  fillRatio: Animated.SharedValue<number>;
+  fillRatio: SharedValue<number>;
 }) {
   const MAP_BW = useImage("progressMapBw");
   const MAP_COLOUR = useImage("progressMapColour");

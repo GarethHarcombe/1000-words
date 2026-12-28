@@ -17,7 +17,7 @@ export type BottomSheetProps = {
         bottomSheetHeight: number;
         isBottomSheetUp: boolean;
         setIsTownPopup: (value: React.SetStateAction<boolean>) => void;
-    } & DefaultView['props'];
+    } & Omit<React.ComponentProps<typeof DefaultView>, 'ref'>;
 
     
 export default function BottomSheet (props: BottomSheetProps) {

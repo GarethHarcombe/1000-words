@@ -35,7 +35,7 @@ const WordProgressPieChart: React.FC<WordProgressPieChartProps> = ({ words }) =>
     );
   }
 
-  const createPieSlice = (item: typeof data[number], index: number): JSX.Element => {
+  const createPieSlice = (item: typeof data[number], index: number): React.JSX.Element => {
     const size = 200;
     const radius = 80;
     const cx = size / 2;

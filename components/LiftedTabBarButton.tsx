@@ -2,9 +2,8 @@
 // components/LiftedTabBarButton.tsx
 import React, { useEffect } from "react";
 import { StyleSheet } from "react-native";
-import type { BottomTabBarButtonProps } from "@react-navigation/bottom-tabs";
-import { useNavigationState } from "@react-navigation/native";
-import { PlatformPressable } from "@react-navigation/elements";
+import type { BottomTabBarButtonProps } from "expo-router/js-tabs";
+import { useNavigationState, PlatformPressable } from "expo-router/react-navigation";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
