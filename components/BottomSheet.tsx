@@ -13,6 +13,11 @@ import { View as DefaultView } from 'react-native';
 
 
 
+// Extra sheet hidden below the screen edge, so pulling the sheet up past its open
+// position (or the spring overshooting) reveals more sheet rather than a gap.
+const OVERDRAG_BUFFER = 100;
+const SHEET_PADDING = 20;
+
 export type BottomSheetProps = {
         bottomSheetHeight: number;
         isBottomSheetUp: boolean;
@@ -102,7 +107,7 @@ export default function BottomSheet (props: BottomSheetProps) {
     
     return (
     <GestureDetector gesture={bottomSheetGesture}>
-        <Animated.View style={[styles.bottomSheet, { height: bottomSheetHeight}, bottomSheetStyle]}>
+        <Animated.View style={[styles.bottomSheet, { height: bottomSheetHeight + OVERDRAG_BUFFER }, bottomSheetStyle]}>
             <View style={[styles.bottomSheetHandle]}/>
             
             <ScrollView
@@ -127,14 +132,15 @@ const styles = StyleSheet.create({
       // Bottom sheet styles
   bottomSheet: {
     position: 'absolute',
-    bottom: -5,
+    bottom: -5 - OVERDRAG_BUFFER,
     width: '100%',
     height: '100%',
     alignSelf: 'center',
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    padding: 20,
+    padding: SHEET_PADDING,
+    paddingBottom: SHEET_PADDING + OVERDRAG_BUFFER,
     maxWidth: 1000,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -3 },
