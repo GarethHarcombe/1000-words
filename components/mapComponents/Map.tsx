@@ -11,7 +11,16 @@ import {
   Platform,
 } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, clamp, runOnJS } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  clamp,
+  runOnJS,
+  withTiming,
+  withDecay,
+  cancelAnimation,
+  Easing,
+} from 'react-native-reanimated';
 import type { ViewInstance } from 'react-native';
 
 import rawTowns from '@/data/welsh-towns.json';
@@ -23,6 +32,9 @@ import Caravan, { Position } from './Caravan';
 import { useCaravanAccessories } from '@/contexts/CaravanContext';
 
 import { TownMarker } from './townMarker';
+import { ZoomControls } from './ZoomControls';
+import InfoBottomSheet from './InfoBottomSheet';
+import InfoButton from '@/components/flashcard/common/InfoButton';
 
 import { useUserContext } from "@/contexts/UserContext";
 import { images, ImageKey } from "@/assets/images/catalogue";
@@ -39,6 +51,12 @@ export function useImage(key: ImageKey) {
 const { width: winW, height: winH } = Dimensions.get('window');
 
 const MAX_SCALE = 4;
+const ZOOM_BUTTON_STEP = 1.5;
+const ZOOM_BUTTON_DURATION = 220;
+// Momentum: releases slower than this (px/s) just stop; 0.998 is Reanimated's default,
+// close to a native iOS scroll view.
+const MIN_FLING_VELOCITY = 50;
+const FLING_DECELERATION = 0.998;
 
 // Portrait image intrinsic size
 const imgW = 2481;
@@ -62,27 +80,45 @@ const coverScale = (w: number, h: number) => {
 const scaleX = baseW / imgW;
 const scaleY = baseH / imgH;
 
-const ICON_SIZE = 40;
-const ICON_HALF = ICON_SIZE / 2;
+/**
+ * Icon sizes are in map (world) pixels, so they grow and shrink with the map. They were
+ * tuned on desktop, where the map is wide; on narrow screens (phones) the same pixel
+ * sizes cover far more of the map, so shrink them in proportion below a reference width.
+ */
+const ICON_REFERENCE_MAP_W = 840;
+const ICON_SCALE = Math.min(1, Math.max(0.3, baseW / ICON_REFERENCE_MAP_W));
+const MARKER_SIZE = Math.round(40 * ICON_SCALE);
+// The caravan shrinks more steeply than the markers (full size only from a 750px-wide
+// map), since at the markers' rate it still dominated a phone screen.
+const CARAVAN_REFERENCE_MAP_W = 750;
+const CARAVAN_SCALE = Math.min(1, Math.max(0.4, baseW / CARAVAN_REFERENCE_MAP_W));
+const CARAVAN_SIZE = Math.round(92 * CARAVAN_SCALE);
 const sheetH = winH * 0.5;
 
 const towns: Town[] = rawTowns.map(t => ({ ...t })).slice(0, 14);
 
+/** Caravan starts parked just to the right of Conwy (falls back to the first town). */
+const startTown = towns.find(t => t.name === 'Conwy') ?? towns[0];
+const CARAVAN_START = {
+  x: startTown.x * scaleX + MARKER_SIZE / 2 + CARAVAN_SIZE / 2,
+  y: startTown.y * scaleY,
+};
+
 const townImages: Record<string, any> = {
-  '1': require('@/assets/images/good-icons/CHURCH.png'),
-  '2': require('@/assets/images/town-icons/armchair.png'),
-  '3': require('@/assets/images/town-icons/love_spoons.png'),
-  '4': require('@/assets/images/town-icons/llanfairpg.png'),
-  '5': require('@/assets/images/town-icons/welsh_cakes.png'),
-  '6': require('@/assets/images/town-icons/rugby.png'),
-  '7': require('@/assets/images/town-icons/cottage.png'),
-  '8': require('@/assets/images/town-icons/coastal_path.png'),
-  '9': require('@/assets/images/town-icons/braces.png'),
-  '10': require('@/assets/images/town-icons/snowdonia.png'),
-  '11': require('@/assets/images/town-icons/tenby.png'),
-  '12': require('@/assets/images/town-icons/music.png'),
-  '13': require('@/assets/images/town-icons/gelert.png'),
-  '14': require('@/assets/images/town-icons/dafard.png'),
+  '1': require('@/assets/images/town-icons-white/church.png'),
+  '2': require('@/assets/images/town-icons-white/armchair.png'),
+  '3': require('@/assets/images/town-icons-white/love_spoons.png'),
+  '4': require('@/assets/images/town-icons-white/llanfairpg.png'),
+  '5': require('@/assets/images/town-icons-white/welsh_cakes.png'),
+  '6': require('@/assets/images/town-icons-white/rugby.png'),
+  '7': require('@/assets/images/town-icons-white/cottage.png'),
+  '8': require('@/assets/images/town-icons-white/coastal_path.png'),
+  '9': require('@/assets/images/town-icons-white/braces.png'),
+  '10': require('@/assets/images/town-icons-white/snowdonia.png'),
+  '11': require('@/assets/images/town-icons-white/tenby.png'),
+  '12': require('@/assets/images/town-icons-white/music.png'),
+  '13': require('@/assets/images/town-icons-white/gelert.png'),
+  '14': require('@/assets/images/town-icons-white/dafard.png'),
   default: require('@/assets/images/adaptive-icon.png'),
 };
 
@@ -105,6 +141,10 @@ export default function Map() {
   const ty = useSharedValue(0);
   const pinchActive = useSharedValue(false);
   const pinchPointers = useSharedValue(0);
+  const panHadPinch = useSharedValue(false);
+  const flingingX = useSharedValue(false);
+  const flingingY = useSharedValue(false);
+  const touchStoppedFling = useSharedValue(false);
   const pinchWorldX = useSharedValue(0);
   const pinchWorldY = useSharedValue(0);
   const hasInitialView = useRef(false);
@@ -138,6 +178,9 @@ export default function Map() {
   // Selection and caravan
   const [selectedTown, setSelectedTown] = useState<Town | null>(null);
   const [isTownPopup, setIsTownPopup] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+  // Both sheets can be open at once; whichever was opened most recently sits on top.
+  const [topSheet, setTopSheet] = useState<'town' | 'info'>('town');
   const [targetPosition, setTargetPosition] = useState<Position>({ x: 150, y: 150 });
   const [isMoving, setIsMoving] = useState(false);
 
@@ -192,6 +235,7 @@ export default function Map() {
 
   const onTownPress = (town: Town) => {
     setIsTownPopup(true);
+    setTopSheet('town');
     setSelectedTown(town);
     const rendered = townToRendered(town);
     setTargetPosition(rendered);
@@ -240,6 +284,7 @@ export default function Map() {
       const fx = Number.isFinite(e.focalX) ? e.focalX : container.w / 2;
       const fy = Number.isFinite(e.focalY) ? e.focalY : container.h / 2;
       pinchActive.value = true;
+      panHadPinch.value = true;
       pinchPointers.value = e.numberOfPointers;
       savedScale.value = scale.value;
       pinchWorldX.value = (fx - tx.value) / scale.value;
@@ -276,11 +321,44 @@ export default function Map() {
    * is active, since the pinch already moves the map with the fingers.
    */
   const panGesture = Gesture.Pan()
+    .onBegin(() => {
+      // Touching the map stops any momentum, like a native scroll view. Remember that
+      // this touch did so, so lifting it doesn't also count as a tap on the map.
+      touchStoppedFling.value = flingingX.value || flingingY.value;
+      // Also stops a zoom-button animation; scale and translate stop together, and any
+      // mid-animation state is within bounds (see zoomBy).
+      cancelAnimation(tx);
+      cancelAnimation(ty);
+      cancelAnimation(scale);
+      panHadPinch.value = false;
+    })
     .onChange(e => {
       if (pinchActive.value) return;
       const { minTX, maxTX, minTY, maxTY } = bounds(scale.value);
       tx.value = clamp(tx.value + e.changeX, minTX, maxTX);
       ty.value = clamp(ty.value + e.changeY, minTY, maxTY);
+    })
+    .onEnd(e => {
+      // Momentum: carry on with the release velocity, decelerating, stopping at the
+      // map's edges. Skipped after a pinch, whose release velocity isn't a fling.
+      if (panHadPinch.value) return;
+      if (Math.hypot(e.velocityX, e.velocityY) < MIN_FLING_VELOCITY) return;
+
+      const { minTX, maxTX, minTY, maxTY } = bounds(scale.value);
+      if (maxTX > minTX) {
+        flingingX.value = true;
+        tx.value = withDecay(
+          { velocity: e.velocityX, deceleration: FLING_DECELERATION, clamp: [minTX, maxTX] },
+          () => { flingingX.value = false; }
+        );
+      }
+      if (maxTY > minTY) {
+        flingingY.value = true;
+        ty.value = withDecay(
+          { velocity: e.velocityY, deceleration: FLING_DECELERATION, clamp: [minTY, maxTY] },
+          () => { flingingY.value = false; }
+        );
+      }
     });
 
   /** Tap: invert transform to world coordinates */
@@ -288,7 +366,7 @@ export default function Map() {
     .maxDuration(600)
     .onEnd((e, success) => {
       'worklet';
-      if (!success) return;
+      if (!success || touchStoppedFling.value) return;
 
       const worldX = (e.x - tx.value) / scale.value;
       const worldY = (e.y - ty.value) / scale.value;
@@ -299,6 +377,31 @@ export default function Map() {
   const combinedGesture = Gesture.Exclusive(
     Gesture.Simultaneous(pinchGesture, panGesture),
     tapGesture
+  );
+
+  /**
+   * Zoom buttons: zoom by `factor` keeping the centre of the view fixed, animated.
+   * Scale and translate share one easing and both endpoints are within bounds, so every
+   * frame in between is too (the bounds are linear in scale).
+   */
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const oldS = scale.value;
+      const newS = clamp(oldS * factor, minScale, MAX_SCALE);
+      if (Math.abs(newS - oldS) < 1e-3) return;
+
+      const cx = container.w / 2;
+      const cy = container.h / 2;
+      const { minTX, maxTX, minTY, maxTY } = bounds(newS);
+      const nextTX = clamp(cx - ((cx - tx.value) / oldS) * newS, minTX, maxTX);
+      const nextTY = clamp(cy - ((cy - ty.value) / oldS) * newS, minTY, maxTY);
+
+      const timing = { duration: ZOOM_BUTTON_DURATION, easing: Easing.out(Easing.cubic) };
+      scale.value = withTiming(newS, timing);
+      tx.value = withTiming(nextTX, timing);
+      ty.value = withTiming(nextTY, timing);
+    },
+    [bounds, container, minScale]
   );
 
   /** Wheel zoom (web): anchored on cursor, clamp using NEW scale */
@@ -390,6 +493,7 @@ export default function Map() {
                 <TownMarker
                   key={idx}
                   rendered={rendered}
+                  size={MARKER_SIZE}
                   source={getTownImage(town)}
                   onPress={() => onTownPress(town)}
                 />
@@ -401,22 +505,45 @@ export default function Map() {
               isMoving={isMoving}
               setIsMoving={setIsMoving}
               accessories={accessories}
-              caravanSize={92}
+              caravanSize={CARAVAN_SIZE}
               speed={100}
-              initialPosition={{ x: 400, y: 150 }}
+              initialPosition={CARAVAN_START}
             />
           </ImageBackground>
         </Animated.View>
         </Animated.View>
       </GestureDetector>
 
-      <BottomSheet
-        bottomSheetHeight={sheetH}
-        isBottomSheetUp={isTownPopup}
-        setIsTownPopup={setIsTownPopup}
-      >
-        {selectedTown && <TownInfo town={selectedTown} action={townAction} />}
-      </BottomSheet>
+      <ZoomControls
+        scale={scale}
+        minScale={minScale}
+        maxScale={MAX_SCALE}
+        onZoomIn={() => zoomBy(ZOOM_BUTTON_STEP)}
+        onZoomOut={() => zoomBy(1 / ZOOM_BUTTON_STEP)}
+      />
+
+      <InfoButton
+        onPress={() => {
+          setIsInfoOpen(true);
+          setTopSheet('info');
+        }}
+      />
+
+      {/* Each sheet sits in a full-size, touch-transparent layer so the two can be
+          stacked by zIndex, most recently opened on top. */}
+      <View style={[styles.sheetLayer, { zIndex: topSheet === 'town' ? 101 : 100 }]}>
+        <BottomSheet
+          bottomSheetHeight={sheetH}
+          isBottomSheetUp={isTownPopup}
+          setIsTownPopup={setIsTownPopup}
+        >
+          {selectedTown && <TownInfo town={selectedTown} action={townAction} />}
+        </BottomSheet>
+      </View>
+
+      <View style={[styles.sheetLayer, { zIndex: topSheet === 'info' ? 101 : 100 }]}>
+        <InfoBottomSheet isOpen={isInfoOpen} setIsOpen={setIsInfoOpen} />
+      </View>
     </View>
   );
 }
@@ -428,6 +555,14 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#000',
     overflow: 'hidden',
+  },
+  sheetLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    pointerEvents: 'box-none',
   },
   world: {
     position: 'absolute',

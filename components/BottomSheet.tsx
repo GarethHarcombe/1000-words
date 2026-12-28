@@ -1,6 +1,6 @@
 import { View, Text, ScrollView } from '@/components/Themed';
 import { StyleSheet } from 'react-native';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Colors from '@/constants/Colors';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -22,6 +22,12 @@ export type BottomSheetProps = {
     
 export default function BottomSheet (props: BottomSheetProps) {
     const { style, bottomSheetHeight, isBottomSheetUp, setIsTownPopup, ...otherProps } = props;
+
+    // Only scroll (and bounce) when the content is taller than the sheet; a sheet whose
+    // content fits should feel fixed.
+    const [viewportH, setViewportH] = useState(0);
+    const [contentH, setContentH] = useState(0);
+    const canScroll = contentH > viewportH + 1;
     // const backgroundColor = useThemeColor({ light: lightColor, dark: darkColor }, 'background');
 
     const DAMPING = 55;
@@ -99,7 +105,17 @@ export default function BottomSheet (props: BottomSheetProps) {
         <Animated.View style={[styles.bottomSheet, { height: bottomSheetHeight}, bottomSheetStyle]}>
             <View style={[styles.bottomSheetHandle]}/>
             
-            <ScrollView style={[style]} {...otherProps} >
+            <ScrollView
+                style={[style]}
+                {...otherProps}
+                scrollEnabled={canScroll}
+                bounces={canScroll}
+                onLayout={(e) => {
+                    setViewportH(e.nativeEvent.layout.height);
+                    otherProps.onLayout?.(e);
+                }}
+                onContentSizeChange={(_w, h) => setContentH(h)}
+            >
 
 
             </ScrollView>
