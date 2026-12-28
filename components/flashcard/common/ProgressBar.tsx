@@ -16,6 +16,8 @@ import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
 import type { AnswerResult } from './AnswerFeedback';
 
+export const STAGE_BAR = { width: 55, height: 15, gap: 8 };
+
 type ProgressBarProps = {
   word: Word;
   widthInterpolated: Animated.AnimatedInterpolation<string | number>;
@@ -82,11 +84,11 @@ function Gradient() {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    gap: 8,
+    gap: STAGE_BAR.gap,
   },
   stageBar: {
-    height: 15,
-    width: 55,
+    height: STAGE_BAR.height,
+    width: STAGE_BAR.width,
     backgroundColor: Colors.light.backgroundGrey,
     borderRadius: 10,
     overflow: 'hidden',

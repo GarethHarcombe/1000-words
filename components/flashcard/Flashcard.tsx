@@ -9,10 +9,11 @@ import Colors from '@/constants/Colors';
 import { Word } from '@/constants/Types';
 
 // Import custom components
-import ProgressBar from './common/ProgressBar';
+import ProgressBar, { STAGE_BAR } from './common/ProgressBar';
 import StageControls from './common/StageControls';
 import { SUBMIT_BUTTON_SIZE } from './common/SubmitNextButton';
 import { useAnswerHaptics, type AnswerResult } from './common/AnswerFeedback';
+import Confetti, { type Celebration } from './common/Confetti';
 import { usePlayWord } from './common/SoundManager';
 
 import InfoButton from './common/InfoButton';
@@ -73,6 +74,11 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   const result: AnswerResult =
     showFeedback && word.stage > 0 ? (isCorrect ? 'correct' : 'incorrect') : null;
   useAnswerHaptics(result);
+
+  // The third correct answer in a row completes a stage; completing recall masters the word
+  const completesStage = result === 'correct' && word.streak + 1 === 3;
+  const celebration: Celebration =
+    completesStage ? (word.stage === 2 ? 'mastered' : 'stageUp') : null;
 
   // Short screens can't spare the full margin, but the button must still clear the lifted tab icon
   const buttonBottom = screenHeight < 650 ? 48 : 90;
@@ -179,6 +185,15 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
         handleConfirmAnswer={handleConfirmAnswer}
       />
       
+      <Confetti
+        celebration={celebration}
+        origin={{
+          // Centre of the current stage's progress bar
+          x: window.width / 2 + (word.stage - 1) * (STAGE_BAR.width + STAGE_BAR.gap),
+          y: screenHeight * 0.2 + STAGE_BAR.height / 2,
+        }}
+      />
+
       <InfoBottomSheet 
         isOpen={isInfoSheetOpen}
         setIsOpen={setIsInfoSheetOpen}
