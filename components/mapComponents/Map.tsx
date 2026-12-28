@@ -17,6 +17,8 @@ import Animated, {
   clamp,
   runOnJS,
   withTiming,
+  withDecay,
+  cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
 import type { ViewInstance } from 'react-native';
@@ -49,6 +51,10 @@ const { width: winW, height: winH } = Dimensions.get('window');
 const MAX_SCALE = 4;
 const ZOOM_BUTTON_STEP = 1.5;
 const ZOOM_BUTTON_DURATION = 220;
+// Momentum: releases slower than this (px/s) just stop; 0.998 is Reanimated's default,
+// close to a native iOS scroll view.
+const MIN_FLING_VELOCITY = 50;
+const FLING_DECELERATION = 0.998;
 
 // Portrait image intrinsic size
 const imgW = 2481;
@@ -133,6 +139,10 @@ export default function Map() {
   const ty = useSharedValue(0);
   const pinchActive = useSharedValue(false);
   const pinchPointers = useSharedValue(0);
+  const panHadPinch = useSharedValue(false);
+  const flingingX = useSharedValue(false);
+  const flingingY = useSharedValue(false);
+  const touchStoppedFling = useSharedValue(false);
   const pinchWorldX = useSharedValue(0);
   const pinchWorldY = useSharedValue(0);
   const hasInitialView = useRef(false);
@@ -268,6 +278,7 @@ export default function Map() {
       const fx = Number.isFinite(e.focalX) ? e.focalX : container.w / 2;
       const fy = Number.isFinite(e.focalY) ? e.focalY : container.h / 2;
       pinchActive.value = true;
+      panHadPinch.value = true;
       pinchPointers.value = e.numberOfPointers;
       savedScale.value = scale.value;
       pinchWorldX.value = (fx - tx.value) / scale.value;
@@ -304,11 +315,44 @@ export default function Map() {
    * is active, since the pinch already moves the map with the fingers.
    */
   const panGesture = Gesture.Pan()
+    .onBegin(() => {
+      // Touching the map stops any momentum, like a native scroll view. Remember that
+      // this touch did so, so lifting it doesn't also count as a tap on the map.
+      touchStoppedFling.value = flingingX.value || flingingY.value;
+      // Also stops a zoom-button animation; scale and translate stop together, and any
+      // mid-animation state is within bounds (see zoomBy).
+      cancelAnimation(tx);
+      cancelAnimation(ty);
+      cancelAnimation(scale);
+      panHadPinch.value = false;
+    })
     .onChange(e => {
       if (pinchActive.value) return;
       const { minTX, maxTX, minTY, maxTY } = bounds(scale.value);
       tx.value = clamp(tx.value + e.changeX, minTX, maxTX);
       ty.value = clamp(ty.value + e.changeY, minTY, maxTY);
+    })
+    .onEnd(e => {
+      // Momentum: carry on with the release velocity, decelerating, stopping at the
+      // map's edges. Skipped after a pinch, whose release velocity isn't a fling.
+      if (panHadPinch.value) return;
+      if (Math.hypot(e.velocityX, e.velocityY) < MIN_FLING_VELOCITY) return;
+
+      const { minTX, maxTX, minTY, maxTY } = bounds(scale.value);
+      if (maxTX > minTX) {
+        flingingX.value = true;
+        tx.value = withDecay(
+          { velocity: e.velocityX, deceleration: FLING_DECELERATION, clamp: [minTX, maxTX] },
+          () => { flingingX.value = false; }
+        );
+      }
+      if (maxTY > minTY) {
+        flingingY.value = true;
+        ty.value = withDecay(
+          { velocity: e.velocityY, deceleration: FLING_DECELERATION, clamp: [minTY, maxTY] },
+          () => { flingingY.value = false; }
+        );
+      }
     });
 
   /** Tap: invert transform to world coordinates */
@@ -316,7 +360,7 @@ export default function Map() {
     .maxDuration(600)
     .onEnd((e, success) => {
       'worklet';
-      if (!success) return;
+      if (!success || touchStoppedFling.value) return;
 
       const worldX = (e.x - tx.value) / scale.value;
       const worldY = (e.y - ty.value) / scale.value;
