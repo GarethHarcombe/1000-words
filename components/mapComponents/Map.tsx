@@ -67,8 +67,8 @@ const scaleY = baseH / imgH;
  * tuned on desktop, where the map is wide; on narrow screens (phones) the same pixel
  * sizes cover far more of the map, so shrink them in proportion below a reference width.
  */
-const ICON_REFERENCE_MAP_W = 560;
-const ICON_SCALE = Math.min(1, Math.max(0.5, baseW / ICON_REFERENCE_MAP_W));
+const ICON_REFERENCE_MAP_W = 840;
+const ICON_SCALE = Math.min(1, Math.max(0.3, baseW / ICON_REFERENCE_MAP_W));
 const MARKER_SIZE = Math.round(40 * ICON_SCALE);
 // The caravan shrinks more steeply than the markers (full size only from a 750px-wide
 // map), since at the markers' rate it still dominated a phone screen.
