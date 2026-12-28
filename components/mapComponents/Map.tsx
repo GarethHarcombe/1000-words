@@ -11,7 +11,14 @@ import {
   Platform,
 } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, clamp, runOnJS } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  clamp,
+  runOnJS,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import type { ViewInstance } from 'react-native';
 
 import rawTowns from '@/data/welsh-towns.json';
@@ -23,6 +30,7 @@ import Caravan, { Position } from './Caravan';
 import { useCaravanAccessories } from '@/contexts/CaravanContext';
 
 import { TownMarker } from './townMarker';
+import { ZoomControls } from './ZoomControls';
 
 import { useUserContext } from "@/contexts/UserContext";
 import { images, ImageKey } from "@/assets/images/catalogue";
@@ -39,6 +47,8 @@ export function useImage(key: ImageKey) {
 const { width: winW, height: winH } = Dimensions.get('window');
 
 const MAX_SCALE = 4;
+const ZOOM_BUTTON_STEP = 1.5;
+const ZOOM_BUTTON_DURATION = 220;
 
 // Portrait image intrinsic size
 const imgW = 2481;
@@ -319,6 +329,31 @@ export default function Map() {
     tapGesture
   );
 
+  /**
+   * Zoom buttons: zoom by `factor` keeping the centre of the view fixed, animated.
+   * Scale and translate share one easing and both endpoints are within bounds, so every
+   * frame in between is too (the bounds are linear in scale).
+   */
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const oldS = scale.value;
+      const newS = clamp(oldS * factor, minScale, MAX_SCALE);
+      if (Math.abs(newS - oldS) < 1e-3) return;
+
+      const cx = container.w / 2;
+      const cy = container.h / 2;
+      const { minTX, maxTX, minTY, maxTY } = bounds(newS);
+      const nextTX = clamp(cx - ((cx - tx.value) / oldS) * newS, minTX, maxTX);
+      const nextTY = clamp(cy - ((cy - ty.value) / oldS) * newS, minTY, maxTY);
+
+      const timing = { duration: ZOOM_BUTTON_DURATION, easing: Easing.out(Easing.cubic) };
+      scale.value = withTiming(newS, timing);
+      tx.value = withTiming(nextTX, timing);
+      ty.value = withTiming(nextTY, timing);
+    },
+    [bounds, container, minScale]
+  );
+
   /** Wheel zoom (web): anchored on cursor, clamp using NEW scale */
   
   
@@ -428,6 +463,14 @@ export default function Map() {
         </Animated.View>
         </Animated.View>
       </GestureDetector>
+
+      <ZoomControls
+        scale={scale}
+        minScale={minScale}
+        maxScale={MAX_SCALE}
+        onZoomIn={() => zoomBy(ZOOM_BUTTON_STEP)}
+        onZoomOut={() => zoomBy(1 / ZOOM_BUTTON_STEP)}
+      />
 
       <BottomSheet
         bottomSheetHeight={sheetH}
