@@ -91,22 +91,6 @@ export function useFlashcardState(
     setSelectedOption(null);
   };
 
-  // Handle key press for Enter submission in recall stage
-  const handleKeyPress = (e: any) => {
-    // Check if it's the Enter/Return key and we're in stage 2
-    if (e.key === 'Enter' && word.stage >= 2 && !showFeedback) {
-      handleConfirmAnswer();
-    }
-    // For web also support "keypress" event with key code 13 (Enter)
-    if (e.nativeEvent && e.nativeEvent.keyCode === 13 && word.stage >= 2 && !showFeedback) {
-      handleConfirmAnswer();
-    }
-    // for web advance to next stage if already submitted
-    if (e.nativeEvent && e.nativeEvent.keyCode === 13 && word.stage >= 2 && showFeedback) {
-      handleNextAfterFeedback();
-    }
-  };
-
   return {
     input,
     setInput,
@@ -120,7 +104,6 @@ export function useFlashcardState(
     inputRef,
     handleConfirmAnswer,
     handleNextAfterFeedback,
-    handleKeyPress,
   };
 }
 

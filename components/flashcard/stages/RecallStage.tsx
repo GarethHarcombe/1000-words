@@ -12,7 +12,6 @@ type RecallStageProps = {
   setInput: (input: string) => void;
   showFeedback: boolean;
   isCorrect: boolean;
-  handleKeyPress: (e: any) => void;
   handleNextAfterFeedback: () => void;
   handleConfirmAnswer: (option?: string) => void;
 };
@@ -23,7 +22,6 @@ export default function RecallStage({
   setInput,
   showFeedback,
   isCorrect,
-  handleKeyPress,
   handleConfirmAnswer,
   handleNextAfterFeedback
 }: RecallStageProps) {
@@ -52,11 +50,18 @@ export default function RecallStage({
               result === 'incorrect' && styles.incorrectInput,
             ]}
             value={input}
-            onChangeText={setInput}
+            // Stays editable while the answer is shown, as iOS would close the keyboard, but
+            // ignores typing so the answer can't change
+            onChangeText={showFeedback ? undefined : setInput}
+            caretHidden={showFeedback}
             placeholder="Enter English word"
-            placeholderTextColor="#888" 
-            onKeyPress={handleKeyPress}
-            editable={!showFeedback}
+            placeholderTextColor="#888"
+            // Return (or Enter on a computer) checks the answer, then moves to the next word.
+            // The keyboard stays up between words.
+            returnKeyType={showFeedback ? 'next' : 'done'}
+            submitBehavior="submit"
+            blurOnSubmit={false} // react-native-web only reads this
+            onSubmitEditing={() => (showFeedback ? handleNextAfterFeedback() : handleConfirmAnswer())}
           />
           {result === 'correct' && (
             <AnimatedTick color={Colors.light.correctText} style={styles.checkMark} />

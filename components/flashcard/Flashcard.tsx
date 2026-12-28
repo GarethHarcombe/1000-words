@@ -1,6 +1,6 @@
 // Flashcard.tsx
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View as RNView, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, StyleSheet, TouchableWithoutFeedback, useWindowDimensions } from 'react-native';
 import { Heading } from '@/components/StyledText';
 import { View, Text } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
@@ -58,7 +58,6 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
     shuffledOptions,
     handleConfirmAnswer,
     handleNextAfterFeedback,
-    handleKeyPress,
   } = useFlashcardState(word, fillerAnswers, computeFraction, animateProgressTo, onCorrectAnswer, onFalseAnswer);
 
   
@@ -120,7 +119,6 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
             setInput={setInput}
             showFeedback={showFeedback}
             isCorrect={isCorrect}
-            handleKeyPress={handleKeyPress}
             handleConfirmAnswer={handleConfirmAnswer}
             handleNextAfterFeedback={handleNextAfterFeedback}
           />
@@ -131,75 +129,90 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   };
   
   return (
-    <View
-      style={styles.screen}
-      onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}
-    >
-      <InfoButton onPress={() => setIsInfoSheetOpen(true)} />
+    <DismissKeyboardOnTap>
+      <View
+        style={styles.screen}
+        onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}
+      >
+        <InfoButton onPress={() => setIsInfoSheetOpen(true)} />
       
-      <View style={styles.stageProgressContainer}>
-        <ProgressBar 
+        <View style={styles.stageProgressContainer}>
+          <ProgressBar 
+            word={word}
+            widthInterpolated={widthInterpolated}
+            result={result}
+          />
+        </View>
+      
+      
+        <View
+          style={styles.welshContainer}
+          onLayout={(e) => setWordBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+        >
+          <Heading style={styles.welshWord}>{word.foreign}</Heading>
+          <RNTouchableOpacity
+            onPress={playAudioWord}
+            style={styles.iconButton}
+            accessibilityLabel="Play Welsh word"
+          >
+            <Ionicons name="volume-high-outline" size={40} color={Colors.light.text} />
+          </RNTouchableOpacity>
+        </View>
+
+
+        {/* {word.stage === 0 && (
+          <Text style={styles.newWordText}>
+            New Word! 🎉
+          </Text>
+        )} */}
+      
+        <View
+          style={[
+            styles.contentBelow,
+            word.stage === 1 && { paddingTop: optionsTop, paddingBottom: optionsBottom },
+          ]}
+        >
+          {renderStageContent()}
+        </View>
+
+        <StageControls // submit button
+          bottom={buttonBottom}
           word={word}
-          widthInterpolated={widthInterpolated}
-          result={result}
+          showFeedback={showFeedback}
+          isCorrect={isCorrect}
+          handleNextAfterFeedback={handleNextAfterFeedback}
+          handleConfirmAnswer={handleConfirmAnswer}
+        />
+      
+        <Confetti
+          celebration={celebration}
+          origin={{
+            // Centre of the current stage's progress bar
+            x: window.width / 2 + (word.stage - 1) * (STAGE_BAR.width + STAGE_BAR.gap),
+            y: screenHeight * 0.2 + STAGE_BAR.height / 2,
+          }}
+        />
+
+        <InfoBottomSheet 
+          isOpen={isInfoSheetOpen}
+          setIsOpen={setIsInfoSheetOpen}
+          currentStage={word.stage}
         />
       </View>
-      
-      
-      <View
-        style={styles.welshContainer}
-        onLayout={(e) => setWordBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
-      >
-        <Heading style={styles.welshWord}>{word.foreign}</Heading>
-        <RNTouchableOpacity
-          onPress={playAudioWord}
-          style={styles.iconButton}
-          accessibilityLabel="Play Welsh word"
-        >
-          <Ionicons name="volume-high-outline" size={40} color={Colors.light.text} />
-        </RNTouchableOpacity>
-      </View>
+    </DismissKeyboardOnTap>
+  );
+}
 
+/** Tapping anywhere that isn't a button or the text box hides the keyboard. */
+function DismissKeyboardOnTap({ children }: { children: React.ReactElement }) {
+  // Not on web: there's no on-screen keyboard to hide, and a click on the text box would reach
+  // this and blur it straight away
+  if (Platform.OS === 'web') return children;
 
-      {/* {word.stage === 0 && (
-        <Text style={styles.newWordText}>
-          New Word! 🎉
-        </Text>
-      )} */}
-      
-      <View
-        style={[
-          styles.contentBelow,
-          word.stage === 1 && { paddingTop: optionsTop, paddingBottom: optionsBottom },
-        ]}
-      >
-        {renderStageContent()}
-      </View>
-
-      <StageControls // submit button
-        bottom={buttonBottom}
-        word={word}
-        showFeedback={showFeedback}
-        isCorrect={isCorrect}
-        handleNextAfterFeedback={handleNextAfterFeedback}
-        handleConfirmAnswer={handleConfirmAnswer}
-      />
-      
-      <Confetti
-        celebration={celebration}
-        origin={{
-          // Centre of the current stage's progress bar
-          x: window.width / 2 + (word.stage - 1) * (STAGE_BAR.width + STAGE_BAR.gap),
-          y: screenHeight * 0.2 + STAGE_BAR.height / 2,
-        }}
-      />
-
-      <InfoBottomSheet 
-        isOpen={isInfoSheetOpen}
-        setIsOpen={setIsInfoSheetOpen}
-        currentStage={word.stage}
-      />
-    </View>
+  return (
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      {children}
+    </TouchableWithoutFeedback>
   );
 }
 
