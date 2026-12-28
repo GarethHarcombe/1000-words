@@ -1,6 +1,8 @@
 // Flashcard.tsx
-import React, { useState, useEffect } from 'react';
-import { Keyboard, Platform, StyleSheet, TouchableWithoutFeedback, useWindowDimensions } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Keyboard, Platform, StyleSheet, TouchableWithoutFeedback, useWindowDimensions, type ViewInstance,
+} from 'react-native';
 import { Heading } from '@/components/StyledText';
 import { View, Text } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,9 +30,16 @@ import RecallStage from './stages/RecallStage';
 // Import custom hooks
 import { useFlashcardState } from './hooks/useFlashcardState';
 import { useFlashcardAnimations } from './hooks/useFlashcardAnimations';
+import { useKeyboardTop } from './hooks/useKeyboardTop';
 
 // Gap kept between the multiple choice options and the word above / button below
 const OPTIONS_MARGIN = 8;
+// Gap kept between the word and the translation or text box below it
+const TEXT_MARGIN = 16;
+// How far down the space between the word and the keyboard the text box's middle sits
+const TEXT_POSITION = 0.4;
+// Kept clear below the text box row for the correction shown after a wrong answer
+const CORRECTION_SPACE = 88;
 
 type FlashcardProps = {
   word: Word;
@@ -42,7 +51,10 @@ type FlashcardProps = {
 export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFalseAnswer }: FlashcardProps) {
   const [isInfoSheetOpen, setIsInfoSheetOpen] = useState(false);
   const window = useWindowDimensions();
+  const screenRef = useRef<ViewInstance>(null);
   const [screenHeight, setScreenHeight] = useState(window.height);
+  const [screenTop, setScreenTop] = useState(0); // In the window, to compare with the keyboard
+  const keyboardTop = useKeyboardTop();
   const [wordBottom, setWordBottom] = useState(window.height * 0.27 + 80);
   const { 
     widthInterpolated, 
@@ -88,6 +100,22 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   const optionsTop = wordBottom + OPTIONS_MARGIN;
   const optionsBottom = buttonBottom + SUBMIT_BUTTON_SIZE + OPTIONS_MARGIN;
 
+  // The recall text box sits in the space between the word and the keyboard. The intro card's
+  // translation goes in the same place, so it lines up with the text box on later cards.
+  // Without an on-screen keyboard (web) the space runs down to the next button instead.
+  const spaceTop = wordBottom + TEXT_MARGIN;
+  const spaceBottom =
+    keyboardTop === null
+      ? screenHeight - optionsBottom
+      : Math.min(keyboardTop - screenTop, screenHeight);
+  const textRowTop = Math.max(
+    spaceTop,
+    Math.min(
+      spaceTop + TEXT_POSITION * (spaceBottom - spaceTop) - SUBMIT_BUTTON_SIZE / 2,
+      spaceBottom - SUBMIT_BUTTON_SIZE - CORRECTION_SPACE
+    )
+  );
+
   // Render the appropriate stage component based on word.stage
   const renderStageContent = () => {
     switch (word.stage) {
@@ -131,8 +159,12 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   return (
     <DismissKeyboardOnTap>
       <View
+        ref={screenRef}
         style={styles.screen}
-        onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}
+        onLayout={(e) => {
+          setScreenHeight(e.nativeEvent.layout.height);
+          screenRef.current?.measureInWindow((_x, y) => setScreenTop(y));
+        }}
       >
         <InfoButton
           onPress={() => {
@@ -175,7 +207,9 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
         <View
           style={[
             styles.contentBelow,
-            word.stage === 1 && { paddingTop: optionsTop, paddingBottom: optionsBottom },
+            word.stage === 1
+              ? { paddingTop: optionsTop, paddingBottom: optionsBottom }
+              : { justifyContent: 'flex-start', paddingTop: textRowTop },
           ]}
         >
           {renderStageContent()}

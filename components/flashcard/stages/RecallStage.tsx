@@ -87,7 +87,6 @@ export default function RecallStage({
 
 const styles = StyleSheet.create({
   optionsContainer: {
-    marginTop: 20,
     gap: 20,
     width: '100%',
     alignItems: 'center',
