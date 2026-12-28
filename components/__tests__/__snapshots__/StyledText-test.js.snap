@@ -1,0 +1,24 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`renders in the monospace font 1`] = `
+<Text
+  style={
+    [
+      {
+        "color": "#000",
+        "fontFamily": "Raleway",
+        "fontSize": 27,
+        "fontWeight": "400",
+      },
+      [
+        undefined,
+        {
+          "fontFamily": "SpaceMono",
+        },
+      ],
+    ]
+  }
+>
+  Snapshot test!
+</Text>
+`;
