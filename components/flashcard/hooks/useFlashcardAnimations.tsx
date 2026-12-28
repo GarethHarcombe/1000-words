@@ -7,7 +7,6 @@ export function useFlashcardAnimations(word?: Word) {
   const computeFraction = (streak: number) => 0.1 + 0.9 * (streak / 3);
 
   const streak = word?.streak ?? 0;
-  const wordIndex = word?.index ?? 0;
 
   const progressRef = useRef<Animated.Value | null>(null);
 
@@ -21,7 +20,7 @@ export function useFlashcardAnimations(word?: Word) {
     const newFraction = computeFraction(word?.streak ?? 0);
     progress.stopAnimation();
     progress.setValue(newFraction);
-  }, [wordIndex]); // re-run when the displayed word changes
+  }, [word?.index, word?.stage, streak]); // re-run when the displayed word or its progress changes
 
   const widthInterpolated = useMemo(() => {
     return progress.interpolate({

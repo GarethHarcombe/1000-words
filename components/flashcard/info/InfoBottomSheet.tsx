@@ -44,7 +44,7 @@ export default function InfoBottomSheet({
           </Text>
         </View>
         
-        <View style={[styles.stageInfoCard, currentStage === 2 && styles.highlightedStage]}>
+        <View style={[styles.stageInfoCard, currentStage >= 2 && styles.highlightedStage]}>
           <Text style={styles.stageTitle}>Stage 3: Recall</Text>
           <Text style={styles.stageDescription}>
             Type the English meaning of the Welsh word.
@@ -56,6 +56,7 @@ export default function InfoBottomSheet({
           <Text style={styles.progressDescription}>
             The progress bar shows how close you are to mastering each word.
             Get answers right to fill the bar. Three correct answers in a row masters a word!
+            Mastered words still come back now and then for revision.
           </Text>
         </View>
       </View>

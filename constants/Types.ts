@@ -8,6 +8,8 @@ export type Word = {
     stage: number;
     nextDue?: number;
     lastSeen?: number;
+    reviewLevel?: number; // Mastered words only: how long the gap between revisions is
+    reviewMissed?: boolean; // Mastered words only: got wrong, and not put right yet
   };
 
   

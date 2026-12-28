@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity as RNTouchableOpacity } from 'react-native';
 import Colors from '@/constants/Colors';
 import { Word } from '@/constants/Types';
+import { MASTERED_STAGE, STREAK_TO_ADVANCE } from '@/utils/wordScheduler';
 
 // Import custom components
 import ProgressBar, { STAGE_BAR } from './common/ProgressBar';
@@ -23,7 +24,6 @@ import InfoBottomSheet from './info/InfoBottomSheet';
 import IntroductionStage from './stages/IntroductionStage';
 import MultipleChoiceStage from './stages/MultipleChoiceStage';
 import RecallStage from './stages/RecallStage';
-import MasteredStage from './stages/MasteredStage';
 
 // Import custom hooks
 import { useFlashcardState } from './hooks/useFlashcardState';
@@ -76,7 +76,8 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   useAnswerHaptics(result);
 
   // The third correct answer in a row completes a stage; completing recall masters the word
-  const completesStage = result === 'correct' && word.streak + 1 === 3;
+  const completesStage = 
+    result === 'correct' && word.stage < MASTERED_STAGE && word.streak + 1 === STREAK_TO_ADVANCE;
   const celebration: Celebration =
     completesStage ? (word.stage === 2 ? 'mastered' : 'stageUp') : null;
 
@@ -111,6 +112,7 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
           />
         );
       case 2:
+      case 3: // Mastered words are revised by recall
         return (
           <RecallStage
             word={word}
@@ -123,8 +125,6 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
             handleNextAfterFeedback={handleNextAfterFeedback}
           />
         );
-      case 3:
-        return <MasteredStage />;
       default:
         return null;
     }

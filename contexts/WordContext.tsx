@@ -13,6 +13,7 @@ import React, {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Word } from '@/constants/Types';
+import { repairWord } from '@/utils/wordScheduler';
 import { useUserContext, Language } from '@/contexts/UserContext';
 
 import welshWordsByGroup from '@/data/grouped_welsh_words.json';
@@ -29,7 +30,10 @@ const WORD_DATASETS: Record<Language, WordGroupRow[]> = {
   maori: maoriWordsByGroup as WordGroupRow[],
 };
 
-type WordProgress = Pick<Word, 'numCorrect' | 'streak' | 'stage'>;
+type WordProgress = Pick<
+  Word,
+  'numCorrect' | 'streak' | 'stage' | 'nextDue' | 'lastSeen' | 'reviewLevel' | 'reviewMissed'
+>;
 
 type StoredProgressV1 = {
   version: 1;
@@ -77,7 +81,7 @@ const loadProgressMerged = async (
     return base.map((w) => {
       const key = getWordKey(w);
       const progress = parsed.items[key];
-      return progress ? { ...w, ...progress } : w;
+      return progress ? repairWord({ ...w, ...progress }) : w;
     });
   } catch {
     return base;
@@ -93,6 +97,10 @@ const saveProgress = async (language: Language, words: Word[]) => {
       numCorrect: w.numCorrect,
       streak: w.streak,
       stage: w.stage,
+      nextDue: w.nextDue,
+      lastSeen: w.lastSeen,
+      reviewLevel: w.reviewLevel,
+      reviewMissed: w.reviewMissed,
     };
   }
 

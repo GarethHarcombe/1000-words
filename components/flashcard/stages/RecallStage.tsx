@@ -5,7 +5,6 @@ import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
 import SubmitNextButton from '../common/SubmitNextButton';
 import { AnimatedTick, FeedbackMotion, type AnswerResult } from '../common/AnswerFeedback';
-import { useFlashcardAnimations } from '../hooks/useFlashcardAnimations';
 
 type RecallStageProps = {
   word: Word;
@@ -29,7 +28,6 @@ export default function RecallStage({
   handleNextAfterFeedback
 }: RecallStageProps) {
   const inputRef = useRef<TextInputInstance>(null);
-  const { animateProgressTo, computeFraction } = useFlashcardAnimations(word);
   
   // Focus the input when component mounts
   useEffect(() => {
@@ -39,14 +37,6 @@ export default function RecallStage({
       }, 100);
     }
   }, []);
-  
-  // Animate progress bar when feedback is shown
-  useEffect(() => {
-    if (showFeedback) {
-      const nextStreak = isCorrect ? word.streak + 1 : 0;
-      animateProgressTo(computeFraction(nextStreak));
-    }
-  }, [showFeedback, isCorrect]);
   
   const result: AnswerResult = showFeedback ? (isCorrect ? 'correct' : 'incorrect') : null;
 
@@ -72,14 +62,12 @@ export default function RecallStage({
             <AnimatedTick color={Colors.light.correctText} style={styles.checkMark} />
           )}
         </FeedbackMotion>
-        {word.stage === 2 && (
-          <SubmitNextButton 
-            showFeedback={showFeedback}
-            isCorrect={isCorrect}
-            handleNextAfterFeedback={handleNextAfterFeedback}
-            handleConfirmAnswer={handleConfirmAnswer} 
-          />
-        )}
+        <SubmitNextButton 
+          showFeedback={showFeedback}
+          isCorrect={isCorrect}
+          handleNextAfterFeedback={handleNextAfterFeedback}
+          handleConfirmAnswer={handleConfirmAnswer} 
+        />
       </View>
       {showFeedback && !isCorrect && (
         <View style={styles.correctAnswerContainer}>
