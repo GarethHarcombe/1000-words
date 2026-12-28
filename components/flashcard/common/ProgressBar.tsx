@@ -15,6 +15,7 @@ import { View } from '@/components/Themed';
 import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
 import type { AnswerResult } from './AnswerFeedback';
+import { progressKey } from '../hooks/useFlashcardAnimations';
 
 export const STAGE_BAR = { width: 55, height: 15, gap: 8 };
 
@@ -25,15 +26,35 @@ type ProgressBarProps = {
 };
 
 export default function ProgressBar({ word, widthInterpolated, result = null }: ProgressBarProps) {
+  return (
+    <View style={styles.container}>
+      {[0, 1, 2].map((stageIndex) =>
+        word.stage === stageIndex ? (
+          // A new card gets a new bar, so the last card's flash and swell can't show on it
+          <CurrentStageBar
+            key={`current|${progressKey(word)}`}
+            widthInterpolated={widthInterpolated}
+            result={result}
+          />
+        ) : (
+          <Reanimated.View key={stageIndex} style={styles.stageBar}>
+            {word.stage > stageIndex && <Gradient />}
+          </Reanimated.View>
+        )
+      )}
+    </View>
+  );
+}
+
+function CurrentStageBar({
+  widthInterpolated,
+  result,
+}: Pick<ProgressBarProps, 'widthInterpolated' | 'result'>) {
   const pulse = useSharedValue(0);
   const flash = useSharedValue(0);
 
   useEffect(() => {
-    if (result !== 'correct') {
-      pulse.value = 0;
-      flash.value = 0;
-      return;
-    }
+    if (result !== 'correct') return;
 
     // Swells while the bar fills (300ms), then settles as the green fades
     pulse.value = withSequence(
@@ -52,23 +73,12 @@ export default function ProgressBar({ word, widthInterpolated, result = null }: 
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
 
   return (
-    <View style={styles.container}>
-      {[0, 1, 2].map((stageIndex) => {
-        const isCurrent = word.stage === stageIndex;
-
-        return (
-          <Reanimated.View key={stageIndex} style={[styles.stageBar, isCurrent && pulseStyle]}>
-            {word.stage > stageIndex && <Gradient />}
-            {isCurrent && (
-              <Animated.View style={[styles.currentFill, { width: widthInterpolated }]}>
-                <Gradient />
-                <Reanimated.View style={[StyleSheet.absoluteFill, styles.flash, flashStyle]} />
-              </Animated.View>
-            )}
-          </Reanimated.View>
-        );
-      })}
-    </View>
+    <Reanimated.View style={[styles.stageBar, pulseStyle]}>
+      <Animated.View style={[styles.currentFill, { width: widthInterpolated }]}>
+        <Gradient />
+        <Reanimated.View style={[StyleSheet.absoluteFill, styles.flash, flashStyle]} />
+      </Animated.View>
+    </Reanimated.View>
   );
 }
 

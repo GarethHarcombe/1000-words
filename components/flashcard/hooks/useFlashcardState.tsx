@@ -16,17 +16,24 @@ export function useFlashcardState(
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
-  const [shuffledOptions, setShuffledOptions] = useState<string[]>([]);
-  
-  // Reset states when word changes
-  useEffect(() => {
+  const [shuffledOptions, setShuffledOptions] = useState(() =>
+    shuffle([word.native, ...fillerAnswers])
+  );
+
+  // Reset during render when the word changes, not in an effect: an effect runs after the new
+  // word is drawn, so it would show for a frame with the last card's feedback, which also fires
+  // the answer haptics
+  const [shownCard, setShownCard] = useState({ word, fillerAnswers });
+  if (shownCard.word !== word || shownCard.fillerAnswers !== fillerAnswers) {
+    setShownCard({ word, fillerAnswers });
     setInput('');
     setSelectedOption(null);
     setShowFeedback(false);
     setIsCorrect(false);
-
     setShuffledOptions(shuffle([word.native, ...fillerAnswers]));
+  }
 
+  useEffect(() => {
     // Focus the input for stage 2
     if (word.stage >= 2 && inputRef.current) {
       setTimeout(() => {
