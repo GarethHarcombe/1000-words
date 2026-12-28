@@ -9,8 +9,13 @@ type ExitButtonProps = {
 
 export default function ExitButton({ onPress }: ExitButtonProps) {
   return (
-    <TouchableOpacity style={styles.exitButton} onPress={onPress}>
-      <Ionicons name="close" size={28} color={Colors.light.upperButtonGradient} />
+    <TouchableOpacity
+      style={styles.exitButton}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+    >
+      <Ionicons name="arrow-back" size={28} color={Colors.light.upperButtonGradient} />
     </TouchableOpacity>
   );
 }

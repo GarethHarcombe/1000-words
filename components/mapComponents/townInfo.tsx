@@ -1,9 +1,10 @@
 import { Town } from '@/constants/Types';
-import { View, Text, TouchableOpacity, ScrollView } from '@/components/Themed';
-import { StyleSheet, Image } from 'react-native';
+import { View, Text, ScrollView } from '@/components/Themed';
+import { StyleSheet, Image, TouchableOpacity as RNTouchableOpacity } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Feather from '@expo/vector-icons/Feather';
 import Colors from '@/constants/Colors';
 import { useRouter } from 'expo-router';
-import { GradientButton } from '../StyledButtons';
 
 
 type TownInfoProps = {
@@ -79,15 +80,20 @@ export default function TownInfo ({ town, action }: TownInfoProps) {
         
         <Text style={styles.townDescription}>{town.description}</Text>
         
-        <View style={styles.actionsContainer}>
-            
-            <GradientButton
-              style={styles.actionButton}
-              onPress={() => router.push({ pathname: '/TownFlashcardsScreen', params: { id: town.groupID } })}
+        <RNTouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => router.push({ pathname: '/TownFlashcardsScreen', params: { id: town.groupID } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Travel to ${town.name} and learn ${town.group} words`}
+        >
+            <LinearGradient
+                colors={[Colors.light.upperButtonGradient, Colors.light.lowerButtonGradient]}
+                style={styles.travelButton}
             >
-              <Text style={styles.actionButtonText}>Travel Here and Learn {town.group} themed words!</Text>
-            </GradientButton>
-        </View>
+                <Text style={styles.travelButtonText}>Travel here</Text>
+                <Feather name="arrow-right" size={22} color="#fff" />
+            </LinearGradient>
+        </RNTouchableOpacity>
     </ScrollView>
     )
 };
@@ -118,7 +124,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   townImageContainer: {
-    height: 400,
+    height: 180, // Fits in the popup card
     borderRadius: 10,
     overflow: 'hidden',
     marginBottom: 15,
@@ -133,33 +139,25 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     lineHeight: 22,
   },
-  actionsContainer: {
+  // The theme is on the badge by the name, so the button only needs to say where it goes
+  travelButton: {
+    height: 52,
+    borderRadius: 26,
     flexDirection: 'row',
-    // The container has a fixed height; keep it
-    height: 40,
-  },
-  actionButton: {
-    flex: 1,              // fill available horizontal space
-    alignSelf: 'stretch', // fill the container’s height
-    height: '100%',       // defensive when parent has explicit height
-    borderRadius: 8,
-    marginHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',
-    // remove paddingVertical if you want exact 40px tall
-    // paddingVertical: 12,
+    gap: 8,
+    marginBottom: 8, // Room for the shadow, which the scroll view would otherwise clip
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
   },
-  actionButtonText: {
+  travelButtonText: {
     color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  secondaryButton: {
-    backgroundColor: '#f0f0f0',
-  },
-  secondaryButtonText: {
-    color: '#333',
-    fontWeight: 'bold',
-    fontSize: 16,
+    fontSize: 18,
+    fontWeight: '700',
+    backgroundColor: 'transparent', // Themed Text paints the theme background
   },
 });
