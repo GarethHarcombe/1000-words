@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
+import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Word } from '@/constants/Types';
+import { SUBMIT_BUTTON_SIZE } from '../common/SubmitNextButton';
 
 type IntroductionStageProps = {
   word: Word;
@@ -20,7 +21,10 @@ const styles = StyleSheet.create({
   cardContainer: {
     width: '100%',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+    // As tall as the recall stage's row, whose button sets its height, so the translation
+    // lines up with where the text box will be
+    minHeight: SUBMIT_BUTTON_SIZE,
   },
   cardText: {
     fontSize: 27,

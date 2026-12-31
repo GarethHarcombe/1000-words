@@ -52,8 +52,19 @@ export function FeedbackMotion({ result, style, children }: FeedbackMotionProps)
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
 }
 
+type MarkProps = { color: string; style?: StyleProp<ViewStyle> };
+
 /** A tick that springs in when mounted. */
-export function AnimatedTick({ color, style }: { color: string; style?: StyleProp<ViewStyle> }) {
+export function AnimatedTick(props: MarkProps) {
+  return <AnimatedMark {...props} mark="✓" />;
+}
+
+/** A cross that springs in when mounted. */
+export function AnimatedCross(props: MarkProps) {
+  return <AnimatedMark {...props} mark="✕" />;
+}
+
+function AnimatedMark({ color, style, mark }: MarkProps & { mark: string }) {
   const scale = useSharedValue(0);
 
   useEffect(() => {
@@ -64,7 +75,7 @@ export function AnimatedTick({ color, style }: { color: string; style?: StylePro
 
   return (
     <Animated.View style={[style, animatedStyle]}>
-      <Animated.Text style={[styles.tick, { color }]}>✓</Animated.Text>
+      <Animated.Text style={[styles.mark, { color }]}>{mark}</Animated.Text>
     </Animated.View>
   );
 }
@@ -86,7 +97,7 @@ export function useAnswerHaptics(result: AnswerResult) {
 }
 
 const styles = StyleSheet.create({
-  tick: {
+  mark: {
     fontSize: 24,
     fontWeight: '700',
   },

@@ -20,6 +20,7 @@ export default function InfoBottomSheet({
       bottomSheetHeight={250}
       isBottomSheetUp={isOpen}
       setIsTownPopup={setIsOpen}
+      closeOnOutsidePress={false} // The map closes it on a tap, and still needs to pan and zoom
     >
       <View style={styles.infoContentContainer}>
         <Text style={styles.infoTitle}>How The Map Works</Text>

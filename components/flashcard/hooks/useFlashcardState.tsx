@@ -16,17 +16,24 @@ export function useFlashcardState(
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
-  const [shuffledOptions, setShuffledOptions] = useState<string[]>([]);
-  
-  // Reset states when word changes
-  useEffect(() => {
+  const [shuffledOptions, setShuffledOptions] = useState(() =>
+    shuffle([word.native, ...fillerAnswers])
+  );
+
+  // Reset during render when the word changes, not in an effect: an effect runs after the new
+  // word is drawn, so it would show for a frame with the last card's feedback, which also fires
+  // the answer haptics
+  const [shownCard, setShownCard] = useState({ word, fillerAnswers });
+  if (shownCard.word !== word || shownCard.fillerAnswers !== fillerAnswers) {
+    setShownCard({ word, fillerAnswers });
     setInput('');
     setSelectedOption(null);
     setShowFeedback(false);
     setIsCorrect(false);
-
     setShuffledOptions(shuffle([word.native, ...fillerAnswers]));
+  }
 
+  useEffect(() => {
     // Focus the input for stage 2
     if (word.stage >= 2 && inputRef.current) {
       setTimeout(() => {
@@ -84,22 +91,6 @@ export function useFlashcardState(
     setSelectedOption(null);
   };
 
-  // Handle key press for Enter submission in recall stage
-  const handleKeyPress = (e: any) => {
-    // Check if it's the Enter/Return key and we're in stage 2
-    if (e.key === 'Enter' && word.stage >= 2 && !showFeedback) {
-      handleConfirmAnswer();
-    }
-    // For web also support "keypress" event with key code 13 (Enter)
-    if (e.nativeEvent && e.nativeEvent.keyCode === 13 && word.stage >= 2 && !showFeedback) {
-      handleConfirmAnswer();
-    }
-    // for web advance to next stage if already submitted
-    if (e.nativeEvent && e.nativeEvent.keyCode === 13 && word.stage >= 2 && showFeedback) {
-      handleNextAfterFeedback();
-    }
-  };
-
   return {
     input,
     setInput,
@@ -113,7 +104,6 @@ export function useFlashcardState(
     inputRef,
     handleConfirmAnswer,
     handleNextAfterFeedback,
-    handleKeyPress,
   };
 }
 

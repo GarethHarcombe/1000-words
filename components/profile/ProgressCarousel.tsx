@@ -320,8 +320,6 @@ const styles = StyleSheet.create({
     zIndex: 0,
     backgroundColor: Colors.light.darkBackground,
     width: "100%",
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
   },
   metricPercent: { color: "#FFFFFF", margin: 22 },
   metricSub: { marginTop: 20, fontSize: 16, color: "#5F6A6D" },

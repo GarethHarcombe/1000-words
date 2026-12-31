@@ -1,33 +1,32 @@
-
-import { useRef, useEffect, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Animated } from 'react-native';
 import { Word } from '@/constants/Types';
 
+const computeFraction = (streak: number) => 0.1 + 0.9 * (streak / 3);
+
+/** Changes whenever the progress bar should start afresh: a new word, or new progress. */
+export const progressKey = (word?: Word) =>
+  `${word?.index}|${word?.foreign}|${word?.stage}|${word?.streak ?? 0}`;
+
 export function useFlashcardAnimations(word?: Word) {
-  const computeFraction = (streak: number) => 0.1 + 0.9 * (streak / 3);
+  const key = progressKey(word);
 
-  const streak = word?.streak ?? 0;
-
-  const progressRef = useRef<Animated.Value | null>(null);
-
-  if (!progressRef.current) {
-    progressRef.current = new Animated.Value(computeFraction(streak));
+  // Each card gets its own value. Resetting a shared one would redraw the bar still on screen
+  // before the new word is drawn, and an effect would only reset it after.
+  const [card, setCard] = useState(() => ({
+    key,
+    progress: new Animated.Value(computeFraction(word?.streak ?? 0)),
+  }));
+  if (card.key !== key) {
+    card.progress.stopAnimation();
+    setCard({ key, progress: new Animated.Value(computeFraction(word?.streak ?? 0)) });
   }
+  const { progress } = card;
 
-  const progress = progressRef.current;
-
-  useEffect(() => {
-    const newFraction = computeFraction(word?.streak ?? 0);
-    progress.stopAnimation();
-    progress.setValue(newFraction);
-  }, [word?.index, word?.stage, streak]); // re-run when the displayed word or its progress changes
-
-  const widthInterpolated = useMemo(() => {
-    return progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0%', '100%'],
-    });
-  }, [progress]);
+  const widthInterpolated = useMemo(
+    () => progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+    [progress]
+  );
 
   const animateProgressTo = (targetFraction: number) => {
     progress.stopAnimation();

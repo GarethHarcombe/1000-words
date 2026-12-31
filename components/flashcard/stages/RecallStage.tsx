@@ -4,7 +4,7 @@ import { Text, View } from '@/components/Themed';
 import { Word } from '@/constants/Types';
 import Colors from '@/constants/Colors';
 import SubmitNextButton from '../common/SubmitNextButton';
-import { AnimatedTick, FeedbackMotion, type AnswerResult } from '../common/AnswerFeedback';
+import { AnimatedCross, AnimatedTick, FeedbackMotion, type AnswerResult } from '../common/AnswerFeedback';
 
 type RecallStageProps = {
   word: Word;
@@ -12,7 +12,6 @@ type RecallStageProps = {
   setInput: (input: string) => void;
   showFeedback: boolean;
   isCorrect: boolean;
-  handleKeyPress: (e: any) => void;
   handleNextAfterFeedback: () => void;
   handleConfirmAnswer: (option?: string) => void;
 };
@@ -23,7 +22,6 @@ export default function RecallStage({
   setInput,
   showFeedback,
   isCorrect,
-  handleKeyPress,
   handleConfirmAnswer,
   handleNextAfterFeedback
 }: RecallStageProps) {
@@ -52,14 +50,24 @@ export default function RecallStage({
               result === 'incorrect' && styles.incorrectInput,
             ]}
             value={input}
-            onChangeText={setInput}
+            // Stays editable while the answer is shown, as iOS would close the keyboard, but
+            // ignores typing so the answer can't change
+            onChangeText={showFeedback ? undefined : setInput}
+            caretHidden={showFeedback}
             placeholder="Enter English word"
-            placeholderTextColor="#888" 
-            onKeyPress={handleKeyPress}
-            editable={!showFeedback}
+            placeholderTextColor="#888"
+            // Return (or Enter on a computer) checks the answer, then moves to the next word.
+            // The keyboard stays up between words.
+            returnKeyType={showFeedback ? 'next' : 'done'}
+            submitBehavior="submit"
+            blurOnSubmit={false} // react-native-web only reads this
+            onSubmitEditing={() => (showFeedback ? handleNextAfterFeedback() : handleConfirmAnswer())}
           />
           {result === 'correct' && (
             <AnimatedTick color={Colors.light.correctText} style={styles.checkMark} />
+          )}
+          {result === 'incorrect' && (
+            <AnimatedCross color={Colors.light.incorrect} style={styles.checkMark} />
           )}
         </FeedbackMotion>
         <SubmitNextButton 
@@ -82,7 +90,6 @@ export default function RecallStage({
 
 const styles = StyleSheet.create({
   optionsContainer: {
-    marginTop: 20,
     gap: 20,
     width: '100%',
     alignItems: 'center',
@@ -109,7 +116,6 @@ const styles = StyleSheet.create({
   },
   correctInput: {
     color: Colors.light.correctText,
-    fontWeight: '700',
     borderBottomColor: Colors.light.correct,
     borderBottomWidth: 3,
     paddingBottom: 6, // Offsets the thicker border so the text stays put
@@ -119,6 +125,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.light.incorrect,
     borderBottomWidth: 3,
     paddingBottom: 6,
+    paddingRight: 36, // Room for the cross
   },
   checkMark: {
     position: 'absolute',
