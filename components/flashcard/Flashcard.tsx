@@ -19,6 +19,7 @@ import { useAnswerHaptics, type AnswerResult } from './common/AnswerFeedback';
 import Confetti, { type Celebration } from './common/Confetti';
 import { usePlayWord } from './common/SoundManager';
 import { useSettings } from '@/contexts/SettingsContext';
+import { LANGUAGE_NAMES, useUserContext } from '@/contexts/UserContext';
 
 import InfoButton from './common/InfoButton';
 import InfoBottomSheet from './info/InfoBottomSheet';
@@ -76,6 +77,7 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
   
   const { playAudioWord } = usePlayWord(word.foreign);
   const { autoplay } = useSettings().settings;
+  const { language } = useUserContext();
 
   useEffect(() => {
     // Auto-play when the word changes
@@ -186,14 +188,14 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
       
       
         <View
-          style={styles.welshContainer}
+          style={styles.foreignContainer}
           onLayout={(e) => setWordBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
         >
-          <Heading style={styles.welshWord}>{word.foreign}</Heading>
+          <Heading style={styles.foreignWord}>{word.foreign}</Heading>
           <RNTouchableOpacity
             onPress={playAudioWord}
             style={styles.iconButton}
-            accessibilityLabel="Play Welsh word"
+            accessibilityLabel={`Play ${LANGUAGE_NAMES[language]} word`}
           >
             <Ionicons name="volume-high-outline" size={40} color={Colors.light.text} />
           </RNTouchableOpacity>
@@ -239,6 +241,7 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
           isOpen={isInfoSheetOpen}
           setIsOpen={setIsInfoSheetOpen}
           currentStage={word.stage}
+          streak={word.streak ?? 0}
         />
       </View>
     </DismissKeyboardOnTap>
@@ -263,7 +266,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   
-  welshContainer: {
+  foreignContainer: {
     position: 'absolute',
     top: '27%',
     left: 0,
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
     gap: 12,
     zIndex: 10,
   },
-  welshWord: {
+  foreignWord: {
     fontSize: 26,
     fontWeight: '600',
     backgroundColor: 'transparent',
@@ -297,7 +300,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
-    paddingTop: 180, // Make room for welsh word
+    paddingTop: 180, // Make room for the word
   },
   stageProgressContainer: {
     position: 'absolute',

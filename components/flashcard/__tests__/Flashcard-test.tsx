@@ -26,6 +26,10 @@ jest.mock('../common/Confetti', () => () => null);
 jest.mock('../stages/IntroductionStage', () => () => null);
 jest.mock('../stages/MultipleChoiceStage', () => () => null);
 jest.mock('../stages/RecallStage', () => () => null);
+jest.mock('@/contexts/UserContext', () => ({
+  LANGUAGE_NAMES: { welsh: 'Welsh' },
+  useUserContext: () => ({ language: 'welsh' }),
+}));
 
 // Every render of the progress bar, to catch a frame drawn with the last card's state
 const barRenders: { word: string; result: unknown; width: string; bar: any }[] = [];

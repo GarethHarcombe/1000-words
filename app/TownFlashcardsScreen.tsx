@@ -6,6 +6,7 @@ import Flashcard from '@/components/flashcard/Flashcard';
 import { Word } from '@/constants/Types';
 import ExitButton, { EXIT_BUTTON_SIZE } from '@/components/flashcard/common/ExitButton';
 import { useWords } from '@/contexts/WordContext';
+import { LANGUAGE_NAMES, useUserContext } from '@/contexts/UserContext';
 import { useFlashcardSession } from '@/hooks/useFlashcardSession';
 
 import TownProgress from '@/components/flashcard/townFlashcard/TownProgress';
@@ -15,6 +16,7 @@ const PROGRESS_SIZE = 69; // TownProgress's default
 export default function TownFlashcardsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { words } = useWords();
+  const { language } = useUserContext();
   const insets = useSafeAreaInsets();
 
   // The progress circle and back arrow sit level, just below the status bar, which they
@@ -38,7 +40,7 @@ export default function TownFlashcardsScreen() {
   if (!word) {
     return (
       <View style={styles.container}>
-        <Stack.Screen options={{ headerShown: false }} />
+        <Stack.Screen options={{ headerShown: false, title: `Learn ${LANGUAGE_NAMES[language]}` }} />
         {backButton}
       </View>
     );
@@ -46,7 +48,7 @@ export default function TownFlashcardsScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={{ headerShown: false, title: `Learn ${LANGUAGE_NAMES[language]}` }} />
       {backButton}
 
       <TownProgress

@@ -81,7 +81,6 @@ function RootLayoutNav() {
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="all-words" options={{ headerShown: false, title: "All Words" }} />
           <Stack.Screen name="TownFlashcardsScreen" options={{ 
-            title: "Learn Welsh", 
             headerTitleStyle: { fontSize: 27, color: Colors['light'].text }, 
             headerStyle: { backgroundColor: Colors['light'].background }, 
           }} />

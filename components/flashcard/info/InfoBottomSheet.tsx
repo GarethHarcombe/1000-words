@@ -1,113 +1,159 @@
-import React from 'react';
-import { StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import BottomSheet from '@/components/BottomSheet';
-import { Text, View } from '@/components/Themed';
-import { Heading } from '@/components/StyledText';
 import Colors from '@/constants/Colors';
+import { LANGUAGE_NAMES, useUserContext } from '@/contexts/UserContext';
+import { STREAK_TO_ADVANCE } from '@/utils/wordScheduler';
+import { computeFraction } from '../hooks/useFlashcardAnimations';
 
 type InfoBottomSheetProps = {
   isOpen: boolean;
   setIsOpen: (value: React.SetStateAction<boolean>) => void;
   currentStage: number;
+  streak: number;
 };
 
+const stagesFor = (languageName: string) => [
+  { label: 'See', description: `Meet the ${languageName} word and its meaning. Say it out loud, then tap Next.` },
+  { label: 'Practice', description: `Pick the English meaning. Get ${STREAK_TO_ADVANCE} right in a row to move on.` },
+  { label: 'Master', description: `Type the English meaning. Get ${STREAK_TO_ADVANCE} right in a row to master the word.` },
+];
+
+const MASTERED = 'You know this word. It will still come back now and then for revision.';
+
 /**
- * A bottom sheet component that displays information about the flashcard stages
+ * Explains the flashcard progress bar, using a larger copy of it with each stage named.
+ * Opens on the stage the word is at; tapping another stage explains that one.
  */
-export default function InfoBottomSheet({ 
-  isOpen, 
-  setIsOpen, 
-  currentStage 
+export default function InfoBottomSheet({
+  isOpen,
+  setIsOpen,
+  currentStage,
+  streak,
 }: InfoBottomSheetProps) {
+  const { language } = useUserContext();
+  const stages = stagesFor(LANGUAGE_NAMES[language]);
+  const [shownStage, setShownStage] = useState(currentStage);
+
+  useEffect(() => {
+    if (isOpen) setShownStage(currentStage);
+  }, [isOpen, currentStage]);
+
+  const fillFor = (stage: number) => {
+    if (stage < currentStage) return 1;
+    if (stage === currentStage) return computeFraction(streak);
+    return 0;
+  };
+
   return (
-    <BottomSheet 
-      bottomSheetHeight={500}
-      isBottomSheetUp={isOpen}
-      setIsTownPopup={setIsOpen}
-    >
-      <View style={styles.infoContentContainer}>
-        <Text style={styles.infoTitle}>How Flashcards Work</Text>
-        
-        <View style={[styles.stageInfoCard, currentStage === 0 && styles.highlightedStage]}>
-          <Text style={styles.stageTitle}>Stage 1: Introduction</Text>
-          <Text style={styles.stageDescription}>
-            Words start here. You're shown both the Welsh word and its English meaning.
-            Look at the word, pronounce it, and press "Next" to continue.
-          </Text>
+    <BottomSheet bottomSheetHeight={300} isBottomSheetUp={isOpen} setIsTownPopup={setIsOpen}>
+      <View style={styles.content}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
+          How Flashcards Work
+        </Text>
+
+        <View style={styles.stages}>
+          {stages.map(({ label }, stage) => {
+            const isShown = stage === shownStage;
+            return (
+              <Pressable
+                key={label}
+                style={({ pressed }) => [styles.stage, pressed && styles.stagePressed]}
+                hitSlop={8}
+                onPress={() => setShownStage(stage)}
+                accessibilityRole="button"
+                accessibilityLabel={`${label} stage`}
+                accessibilityHint="Explains this stage"
+                accessibilityState={{ selected: isShown }}
+              >
+                <View style={styles.bar}>
+                  <LinearGradient
+                    colors={[Colors.light.upperButtonGradient, Colors.light.lowerButtonGradient]}
+                    style={[styles.fill, { width: `${fillFor(stage) * 100}%` }]}
+                  />
+                </View>
+                <Text style={[styles.label, isShown && styles.labelShown]}>{label}</Text>
+                <View style={[styles.marker, isShown && styles.markerShown]} />
+              </Pressable>
+            );
+          })}
         </View>
-        
-        <View style={[styles.stageInfoCard, currentStage === 1 && styles.highlightedStage]}>
-          <Text style={styles.stageTitle}>Stage 2: Multiple Choice</Text>
-          <Text style={styles.stageDescription}>
-            Select the correct English translation from the options.
-            This helps reinforce your recognition of the word.
-          </Text>
-        </View>
-        
-        <View style={[styles.stageInfoCard, currentStage >= 2 && styles.highlightedStage]}>
-          <Text style={styles.stageTitle}>Stage 3: Recall</Text>
-          <Text style={styles.stageDescription}>
-            Type the English meaning of the Welsh word.
-            This tests your active recall - the strongest form of memory.
-          </Text>
-        </View>
-        
-        <View style={styles.stageProgressInfo}>
-          <Text style={styles.progressDescription}>
-            The progress bar shows how close you are to mastering each word.
-            Get answers right to fill the bar. Three correct answers in a row masters a word!
-            Mastered words still come back now and then for revision.
-          </Text>
-        </View>
+
+        <Text style={styles.description}>
+          {stages[shownStage]?.description ?? MASTERED}
+        </Text>
       </View>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  infoContentContainer: {
-    paddingTop: 10,
-    paddingHorizontal: 16,
+  content: {
+    paddingTop: 16,
+    paddingHorizontal: 8,
   },
-  infoTitle: {
-    fontSize: 30,
-    fontWeight: '400',
-    marginBottom: 20,
+  title: {
+    fontFamily: 'RobotoBold',
+    fontSize: 28,
     textAlign: 'center',
+    textTransform: 'uppercase',
+    color: Colors.light.midButtonGradient,
+    marginBottom: 28,
   },
-  stageInfoCard: {
-    backgroundColor: '#f8f8f8',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#ddd',
+  stages: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 12,
   },
-  highlightedStage: {
-    borderLeftColor: Colors.light.upperButtonGradient,
-    backgroundColor: '#f0f7ff',
+  stage: {
+    flex: 1,
+    maxWidth: 110,
+    alignItems: 'center',
   },
-  stageTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 8,
+  stagePressed: {
+    opacity: 0.6,
   },
-  stageDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#444',
-  },
-  stageProgressInfo: {
-    marginTop: 10,
-    padding: 12,
-    backgroundColor: '#f5f5f5',
+  bar: {
+    width: '100%',
+    height: 20,
     borderRadius: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: Colors.light.tint,
+    overflow: 'hidden',
+    backgroundColor: Colors.light.backgroundGrey,
   },
-  progressDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#444',
-  }
+  fill: {
+    height: '100%',
+    borderRadius: 10,
+  },
+  label: {
+    fontFamily: 'Karla',
+    fontSize: 16,
+    marginTop: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    color: Colors.light.subtitle,
+  },
+  labelShown: {
+    fontFamily: 'RobotoBold',
+    color: Colors.light.darkBackground,
+  },
+  // Underlines the stage being explained, like a selected tab
+  marker: {
+    width: 24,
+    height: 3,
+    borderRadius: 2,
+    marginTop: 6,
+  },
+  markerShown: {
+    backgroundColor: Colors.light.midButtonGradient,
+  },
+  description: {
+    fontFamily: 'Karla',
+    fontSize: 18,
+    lineHeight: 26,
+    textAlign: 'center',
+    color: Colors.light.darkBackground,
+    marginTop: 24,
+    minHeight: 52, // Two lines, so the sheet doesn't jump between stages
+  },
 });
