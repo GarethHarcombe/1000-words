@@ -1,56 +1,66 @@
 // components/caravan/CustomisableCaravan.tsx
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Image, View, StyleSheet } from 'react-native';
-import { ACCESSORY_IMAGES, AccessoryKey, getAccessoryStyle } from '@/components/caravan/accessories';
+import {
+  ACCESSORIES,
+  BODIES,
+  WHEELS,
+  getAccessoryStyle,
+  type AccessoryKey,
+  type BodyKey,
+  type WheelKey,
+} from '@/components/caravan/accessories';
 
 interface Props {
   size?: number;
   accessories?: AccessoryKey[];
+  body?: BodyKey;
+  wheels?: WheelKey;
 }
 
-const CustomisableCaravan: React.FC<Props> = ({ size = 180, accessories = [] }) => {
-  const containerStyle = useMemo(
-    () => [{ width: size, height: size }, styles.container],
-    [size]
-  );
+// Measured on the original artwork, in which the caravan is 3750 wide and 1755 tall
+const ART = { width: 3750, height: 1755, bodyHeight: 1597, wheel: 649, frontX: 476, backX: 2723 };
+
+/** Draws the caravan across the middle of a square, which leaves room above for accessories. */
+const CustomisableCaravan: React.FC<Props> = ({
+  size = 180,
+  accessories = [],
+  body = 'green',
+  wheels = 'grey',
+}) => {
+  const unit = size / ART.width;
+  const top = (size - ART.height * unit) / 2;
+  const wheelStyle = {
+    position: 'absolute' as const,
+    top: top + (ART.height - ART.wheel) * unit,
+    width: ART.wheel * unit,
+    height: ART.wheel * unit,
+    zIndex: 2,
+  };
 
   return (
-    <View style={containerStyle}>
-      {accessories.includes('wings') && (
-        <Image
-          source={ACCESSORY_IMAGES.wings}
-          style={getAccessoryStyle('wings', size)}
-          resizeMode="contain"
-        />
-      )}
-
+    <View style={{ width: size, height: size }}>
       <Image
-        source={require('@/assets/images/caravan_new.png')}
-        style={styles.body}
-        resizeMode="contain"
+        source={BODIES[body].full}
+        style={[styles.body, { top, width: size, height: ART.bodyHeight * unit }]}
       />
+      <Image source={WHEELS[wheels].front} style={[wheelStyle, { left: ART.frontX * unit }]} />
+      <Image source={WHEELS[wheels].back} style={[wheelStyle, { left: ART.backX * unit }]} />
 
-      {accessories.includes('surf') && (
+      {accessories.map((key) => (
         <Image
-          source={ACCESSORY_IMAGES.surf}
-          style={getAccessoryStyle('surf', size)}
+          key={key}
+          source={ACCESSORIES[key].image}
+          style={getAccessoryStyle(key, size)}
           resizeMode="contain"
         />
-      )}
-      {accessories.includes('suitcases') && (
-        <Image
-          source={ACCESSORY_IMAGES.suitcases}
-          style={getAccessoryStyle('suitcases', size)}
-          resizeMode="contain"
-        />
-      )}
+      ))}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  body: { position: 'absolute', width: '100%', height: '100%', zIndex: 2 },
+  body: { position: 'absolute', left: 0, zIndex: 1 },
 });
 
 export default CustomisableCaravan;

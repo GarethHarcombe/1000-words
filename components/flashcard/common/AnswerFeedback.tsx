@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSettings } from '@/contexts/SettingsContext';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -70,8 +71,10 @@ export function AnimatedTick({ color, style }: { color: string; style?: StylePro
 
 /** Taps the haptics when an answer is marked right or wrong. */
 export function useAnswerHaptics(result: AnswerResult) {
+  const { haptics } = useSettings().settings;
+
   useEffect(() => {
-    if (!result) return;
+    if (!result || !haptics) return;
 
     // Haptics are optional: unsupported devices and older dev builds reject here
     Haptics.notificationAsync(
@@ -79,7 +82,7 @@ export function useAnswerHaptics(result: AnswerResult) {
         ? Haptics.NotificationFeedbackType.Success
         : Haptics.NotificationFeedbackType.Error
     ).catch(() => {});
-  }, [result]);
+  }, [result, haptics]);
 }
 
 const styles = StyleSheet.create({

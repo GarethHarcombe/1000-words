@@ -11,6 +11,12 @@ import { ActivityIndicator, View } from 'react-native'; // Add this import
 
 export type Language = 'welsh' | 'spanish' | 'maori';
 
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  welsh: 'Welsh',
+  spanish: 'Spanish',
+  maori: 'Māori',
+};
+
 type UserContextType = {
   language: Language;
   setLanguage: React.Dispatch<React.SetStateAction<Language>>;

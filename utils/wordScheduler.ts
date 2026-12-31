@@ -138,6 +138,11 @@ export function repairWord(word: Word): Word {
     : word;
 }
 
+/** Forgets everything learnt about a word. */
+export function resetWord({ index, foreign, native, group }: Word): Word {
+  return { index, foreign, native, group, numCorrect: 0, streak: 0, stage: 0 };
+}
+
 /** Words with no due date, such as those saved before dates were stored, count as due. */
 function isDue(word: Word, now: number) {
   return (word.nextDue ?? 0) <= now;
