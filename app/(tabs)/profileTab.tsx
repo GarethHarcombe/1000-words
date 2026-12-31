@@ -1,138 +1,112 @@
-// ProfileScreen.tsx - use the context so selections sync with Map
-import React, { useCallback } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Text, View } from '@/components/Themed';
-import { Heading } from '@/components/StyledText';
+// The menu: this week's practice, and the way in to everything else about the user
+import React from 'react';
+import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
-import { useWords } from '@/contexts/WordContext';
-import WeeklyProgressChart from '@/components/profile/WeeklyProgressChart';
-import WordProgressPieChart from '@/components/profile/WordProgressPieChart';
-import CustomisableCaravan from '@/components/caravan/customisableCaravan';
-import AccessoryCarousel from '@/components/profile/CaravanAccessoryCarousel';
-import { ProgressCarousel } from '@/components/profile/ProgressCarousel';
-import { useCaravanAccessories } from '@/contexts/CaravanContext';
-import { LanguagePicker } from '@/components/profile/LanguagePicker';
-import { useUserContext } from "@/contexts/UserContext";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
+import { BODIES } from '@/components/caravan/accessories';
+import { MenuRow } from '@/components/profile/MenuRow';
+import { ProfileHeader } from '@/components/profile/ProfileHeader';
+import { ProfileText } from '@/components/profile/ProfileText';
+import { WeeklyPractice } from '@/components/profile/WeeklyPractice';
+import { useCaravanAccessories } from '@/contexts/CaravanContext';
+import { usePractice } from '@/contexts/PracticeContext';
+import { getPracticeWeek } from '@/utils/practiceLog';
 
-export default function ProfileScreen() {
-  const { words } = useWords();
-  const { language, setLanguage } = useUserContext();
+export default function MenuScreen() {
   const router = useRouter();
-  const { accessories, toggleAccessory } = useCaravanAccessories();
-  console.log('Current language in LanguagePicker:', language);
-
-  const onToggle = useCallback((k: any) => toggleAccessory(k), [toggleAccessory]);
-
-  if (language === undefined || !words.length) {
-    return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  const insets = useSafeAreaInsets();
+  const { body } = useCaravanAccessories();
+  const { log } = usePractice();
+  // Renders again when the tab is opened, so the week is right if the date has changed
+  useIsFocused();
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.main}>
-        <ProgressCarousel />
-        {/* <WordProgressPieChart words={words} /> */}
-        {/* <WeeklyProgressChart /> */}
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}
+    >
+      <View style={styles.column}>
+        <ProfileHeader title="Menu" subtitle="Weekly practise" />
+        <View style={styles.week}>
+          <WeeklyPractice days={getPracticeWeek(log, new Date())} />
+        </View>
+      </View>
 
-        {/* <View style={styles.card}>
-          <Heading style={styles.cardTitle}>Your Caravan</Heading>
-          <Text style={styles.cardSubtitle}>Personalise your ride</Text>
-
-          <View style={styles.caravanRow}>
-            <CustomisableCaravan size={180} accessories={accessories} />
+      <LinearGradient
+        colors={[Colors.light.lowerButtonGradient, Colors.light.upperButtonGradient]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.band}
+      >
+        <TouchableOpacity
+          onPress={() => router.push('/profile/caravan')}
+          activeOpacity={0.8}
+          style={styles.caravanCard}
+          accessibilityRole="button"
+          accessibilityLabel="Customise my caravan"
+        >
+          <View style={styles.caravanCircle}>
+            <Image source={BODIES[body].full} style={styles.caravanImage} />
           </View>
-
-          <View style={{ marginTop: 12 }}>
-            <AccessoryCarousel selected={accessories} onToggle={onToggle} />
+          <View style={styles.caravanText}>
+            <ProfileText style={styles.customise}>customise</ProfileText>
+            <ProfileText style={styles.myCaravan} numberOfLines={1} adjustsFontSizeToFit>
+              MY CARAVAN
+            </ProfileText>
           </View>
-        </View> */}
+        </TouchableOpacity>
+      </LinearGradient>
 
-        {/* <LanguagePicker /> */}
-
-        {/* <TouchableOpacity style={styles.button} onPress={() => router.push('/all-words')}>
-          <Text style={styles.buttonText}>View All Words</Text>
-        </TouchableOpacity> */}
-
-        {/* <Text style={styles.memoir}>In memory of Tadcu. Cymro balch - a proud Welshman</Text> */}
-        
+      <View style={[styles.column, styles.rows]}>
+        <View style={styles.rowsTop} />
+        <MenuRow icon="web" label="Language" onPress={() => router.push('/profile/language')} />
+        <MenuRow
+          icon="cog-outline"
+          label="Settings"
+          onPress={() => router.push('/profile/settings')}
+        />
+        <MenuRow
+          icon="trophy-outline"
+          label="Progress"
+          onPress={() => router.push('/profile/progress')}
+        />
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  main: {
-    maxWidth: 1200,
+  screen: { flex: 1, backgroundColor: Colors.light.background },
+  // The space at the bottom keeps the last row clear of the raised tab icon
+  content: { paddingBottom: 64 },
+  column: { width: '100%', maxWidth: 500, alignSelf: 'center' },
+  week: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28 },
+  band: { paddingVertical: 22, paddingHorizontal: 20, alignItems: 'center' },
+  caravanCard: {
+    width: '100%',
+    maxWidth: 460,
+    minHeight: 116,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 0,
-    margin: 0,
+    borderRadius: 20,
+    backgroundColor: Colors.light.background,
   },
-  container: {
-    backgroundColor: Colors.light.background, 
-    alignItems: 'center', 
-    // gap: 16,
-    padding: 0,
-    margin: 0,
-
+  caravanCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    overflow: 'hidden',
+    backgroundColor: Colors.light.lowerButtonGradient,
   },
-  card: { 
-    width: '100%', 
-    backgroundColor: Colors.light.background, 
-    borderRadius: 12, 
-    padding: 16, 
-    marginTop: 20,
-    shadowColor: '#000', 
-    shadowOffset: { width: 0, height: 4 }, 
-    shadowOpacity: 0.1, 
-    shadowRadius: 4, 
-    elevation: 4 
-  },
-  cardTitle: { 
-    fontSize: 20, 
-    fontWeight: 'bold', 
-    color: Colors.light.text 
-  },
-  cardSubtitle: { 
-    fontSize: 14, 
-    color: Colors.light.subtitle, 
-    marginBottom: 8 
-  },
-  caravanRow: { 
-    width: '100%', 
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    paddingVertical: 8, 
-    minHeight: 200 
-  },
-  button: { 
-    marginTop: 10, 
-    height: 56, 
-    borderRadius: 28, 
-    width: '80%', 
-    maxWidth: 350, 
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    backgroundColor: Colors.light.tint, 
-    shadowColor: '#000', 
-    shadowOffset: { width: 0, height: 4 }, 
-    shadowOpacity: 0.25, 
-    shadowRadius: 4, 
-    elevation: 4 
-  },
-  buttonText: { 
-    color: Colors.light.background, 
-    fontWeight: '600', 
-    fontSize: 16 
-  },
-  memoir: {
-    margin: 20,
-    textAlign: 'center',
-    fontSize: 12,
-  },
+  caravanImage: { position: 'absolute', left: 9, top: 10, width: 132, height: 56 },
+  caravanText: { flex: 1, marginLeft: 16 },
+  customise: { fontSize: 26, color: Colors.light.text },
+  myCaravan: { fontSize: 34 },
+  rows: { paddingHorizontal: 20, paddingTop: 32 },
+  rowsTop: { height: 1, backgroundColor: Colors.light.backgroundGrey },
 });

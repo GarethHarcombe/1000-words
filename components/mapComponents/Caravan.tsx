@@ -9,7 +9,15 @@ import Animated, {
   runOnJS,
   useDerivedValue,
 } from 'react-native-reanimated';
-import { ACCESSORY_IMAGES, AccessoryKey, getAccessoryStyle } from '@/components/caravan/accessories';
+import {
+  ACCESSORIES,
+  BODIES,
+  WHEELS,
+  getAccessoryStyle,
+  type AccessoryKey,
+  type BodyKey,
+  type WheelKey,
+} from '@/components/caravan/accessories';
 
 export interface Position {
   x: number;
@@ -22,6 +30,8 @@ interface CaravanProps {
   isMoving: boolean;
   setIsMoving: (moving: boolean) => void;
   accessories?: AccessoryKey[];
+  body?: BodyKey;
+  wheels?: WheelKey;
   caravanSize?: number;
   speed?: number;
   initialPosition?: Position;
@@ -33,6 +43,8 @@ const Caravan: React.FC<CaravanProps> = ({
   isMoving,
   setIsMoving,
   accessories = [],                   // default none
+  body = 'green',
+  wheels = 'grey',
   caravanSize = 80,
   speed = 100,
   initialPosition = { x: 400, y: 150 },
@@ -101,46 +113,30 @@ const Caravan: React.FC<CaravanProps> = ({
 
   return (
     <Animated.View style={caravanStyle}>
-      {/* Behind-body accessories like wings */}
-      {accessories.includes('wings') && (
-        <Image
-          source={ACCESSORY_IMAGES.wings}
-          style={getAccessoryStyle('wings', caravanSize)}
-          resizeMode="contain"
-        />
-      )}
-
       {/* Caravan body */}
       <Image
-        source={require('@/assets/images/good-icons/caravan_shell.png')}
+        source={BODIES[body].shell}
         style={styles.caravanBody}
         resizeMode="contain"
       />
 
-      {/* Top-of-body accessories */}
-      {accessories.includes('surf') && (
+      {accessories.map((key) => (
         <Image
-          source={ACCESSORY_IMAGES.surf}
-          style={getAccessoryStyle('surf', caravanSize)}
+          key={key}
+          source={ACCESSORIES[key].image}
+          style={getAccessoryStyle(key, caravanSize)}
           resizeMode="contain"
         />
-      )}
-      {accessories.includes('suitcases') && (
-        <Image
-          source={ACCESSORY_IMAGES.suitcases}
-          style={getAccessoryStyle('suitcases', caravanSize)}
-          resizeMode="contain"
-        />
-      )}
+      ))}
 
       {/* Wheels */}
       <Animated.Image
-        source={require('@/assets/images/good-icons/front_wheel_caravan.png')}
+        source={WHEELS[wheels].front}
         style={[styles.wheel, styles.frontWheel, wheelStyle, { width: caravanSize * 0.2, height: caravanSize * 0.2 }]}
         resizeMode="contain"
       />
       <Animated.Image
-        source={require('@/assets/images/good-icons/back_wheel_caravan.png')}
+        source={WHEELS[wheels].back}
         style={[styles.wheel, styles.backWheel, wheelStyle, { width: caravanSize * 0.2, height: caravanSize * 0.2 }]}
         resizeMode="contain"
       />

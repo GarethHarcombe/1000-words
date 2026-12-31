@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Word } from '@/constants/Types';
+import { usePractice } from '@/contexts/PracticeContext';
 import { useWords } from '@/contexts/WordContext';
 import { applyAnswer, MASTERED_STAGE, pickNextWord } from '@/utils/wordScheduler';
 
@@ -12,6 +13,7 @@ type Card = {
 /** Runs a flashcard session over `pool`, which can be all of the words or some of them. */
 export function useFlashcardSession(pool: Word[], options: { maxInProgress?: number } = {}) {
   const { setWords } = useWords();
+  const { recordPractice } = usePractice();
   const [card, setCard] = useState<Card | null>(null);
 
   const pickCard = (words: Word[], now: number, current?: Word): Card | null => {
@@ -42,6 +44,7 @@ export function useFlashcardSession(pool: Word[], options: { maxInProgress?: num
     const update = (w: Word) => (w.index === answered.index ? answered : w);
 
     setWords((words) => words.map(update));
+    recordPractice();
     setCard(pickCard(pool.map(update), now, answered));
   };
 

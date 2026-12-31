@@ -123,7 +123,7 @@ const townImages: Record<string, any> = {
 };
 
 export default function Map() {
-  const { accessories } = useCaravanAccessories();
+  const { accessories, body, wheels } = useCaravanAccessories();
 
   
   const containerRef = useRef<ViewInstance>(null);
@@ -505,6 +505,8 @@ export default function Map() {
               isMoving={isMoving}
               setIsMoving={setIsMoving}
               accessories={accessories}
+              body={body}
+              wheels={wheels}
               caravanSize={CARAVAN_SIZE}
               speed={100}
               initialPosition={CARAVAN_START}

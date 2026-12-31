@@ -16,6 +16,7 @@ import { SUBMIT_BUTTON_SIZE } from './common/SubmitNextButton';
 import { useAnswerHaptics, type AnswerResult } from './common/AnswerFeedback';
 import Confetti, { type Celebration } from './common/Confetti';
 import { usePlayWord } from './common/SoundManager';
+import { useSettings } from '@/contexts/SettingsContext';
 
 import InfoButton from './common/InfoButton';
 import InfoBottomSheet from './info/InfoBottomSheet';
@@ -63,11 +64,12 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
 
   
   const { playAudioWord } = usePlayWord(word.foreign);
+  const { autoplay } = useSettings().settings;
 
   useEffect(() => {
     // Auto-play when the word changes
-    playAudioWord();
-  }, [playAudioWord, word.foreign]);
+    if (autoplay) playAudioWord();
+  }, [autoplay, playAudioWord, word.foreign]);
 
 
   // Stage 0 has no right or wrong answer, so it gets no feedback

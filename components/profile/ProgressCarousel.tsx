@@ -42,9 +42,9 @@ export function ProgressCarousel({ mapHeight = 343 }: Props) {
   const { words } = useWords();
   const safeWords = words || [];
 
-  const wordsSeen = 500;// safeWords.reduce((acc, w) => (w?.stage >= 1 ? acc + 1 : acc), 0);
-  const wordsPracticed = 300; //safeWords.reduce((acc, w) => (w?.stage >= 2 ? acc + 1 : acc), 0);
-  const wordsMastered = 100; //safeWords.reduce((acc, w) => (w?.stage >= 3 ? acc + 1 : acc), 0);
+  const wordsSeen = safeWords.reduce((acc, w) => (w?.stage >= 1 ? acc + 1 : acc), 0);
+  const wordsPracticed = safeWords.reduce((acc, w) => (w?.stage >= 2 ? acc + 1 : acc), 0);
+  const wordsMastered = safeWords.reduce((acc, w) => (w?.stage >= 3 ? acc + 1 : acc), 0);
 
   const totalWords = safeWords.length || 1;
 
@@ -66,7 +66,7 @@ export function ProgressCarousel({ mapHeight = 343 }: Props) {
   };
 
   return (
-    <View style={{  paddingBottom: 120 }}>
+    <View style={{  paddingBottom: 32 }}>
       {safeTopPadding > 0 && (
         <View style={{ height: safeTopPadding, backgroundColor: Colors.light.darkBackground }} />
       )}
