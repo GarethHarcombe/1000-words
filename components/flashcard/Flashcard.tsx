@@ -239,6 +239,7 @@ export default function Flashcard({ word, fillerAnswers, onCorrectAnswer, onFals
           isOpen={isInfoSheetOpen}
           setIsOpen={setIsInfoSheetOpen}
           currentStage={word.stage}
+          streak={word.streak ?? 0}
         />
       </View>
     </DismissKeyboardOnTap>

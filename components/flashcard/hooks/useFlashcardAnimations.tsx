@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Animated } from 'react-native';
 import { Word } from '@/constants/Types';
 
-const computeFraction = (streak: number) => 0.1 + 0.9 * (streak / 3);
+export const computeFraction = (streak: number) => 0.1 + 0.9 * (streak / 3);
 
 /** Changes whenever the progress bar should start afresh: a new word, or new progress. */
 export const progressKey = (word?: Word) =>
