@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import BottomSheet from '@/components/BottomSheet';
 import Colors from '@/constants/Colors';
+import { LANGUAGE_NAMES, useUserContext } from '@/contexts/UserContext';
+import { STREAK_TO_ADVANCE } from '@/utils/wordScheduler';
 import { computeFraction } from '../hooks/useFlashcardAnimations';
 
 type InfoBottomSheetProps = {
@@ -12,10 +14,10 @@ type InfoBottomSheetProps = {
   streak: number;
 };
 
-const STAGES = [
-  { label: 'See', description: 'Meet the Welsh word and its meaning. Say it out loud, then tap Next.' },
-  { label: 'Practice', description: 'Pick the English meaning. Get 3 right in a row to move on.' },
-  { label: 'Master', description: 'Type the English meaning. Get 3 right in a row to master the word.' },
+const stagesFor = (languageName: string) => [
+  { label: 'See', description: `Meet the ${languageName} word and its meaning. Say it out loud, then tap Next.` },
+  { label: 'Practice', description: `Pick the English meaning. Get ${STREAK_TO_ADVANCE} right in a row to move on.` },
+  { label: 'Master', description: `Type the English meaning. Get ${STREAK_TO_ADVANCE} right in a row to master the word.` },
 ];
 
 const MASTERED = 'You know this word. It will still come back now and then for revision.';
@@ -30,6 +32,8 @@ export default function InfoBottomSheet({
   currentStage,
   streak,
 }: InfoBottomSheetProps) {
+  const { language } = useUserContext();
+  const stages = stagesFor(LANGUAGE_NAMES[language]);
   const [shownStage, setShownStage] = useState(currentStage);
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export default function InfoBottomSheet({
         </Text>
 
         <View style={styles.stages}>
-          {STAGES.map(({ label }, stage) => {
+          {stages.map(({ label }, stage) => {
             const isShown = stage === shownStage;
             return (
               <Pressable
@@ -77,7 +81,7 @@ export default function InfoBottomSheet({
         </View>
 
         <Text style={styles.description}>
-          {STAGES[shownStage]?.description ?? MASTERED}
+          {stages[shownStage]?.description ?? MASTERED}
         </Text>
       </View>
     </BottomSheet>
